@@ -1,17 +1,10 @@
-import sys, time
-if sys.version_info[0] >= 3: # Python 3
-    import tkinter as tk
-    from tkinter import ttk
-    from tkinter import messagebox as msgbox
-else:
-    import Tkinter as tk
-    import tkMessageBox as msgbox
-    import ttk
+import tkinter as tk
+from tkinter import ttk
+from tkinter import messagebox as msgbox
 import xml.etree.ElementTree as ET
 import random
 import pjsua2 as pj
 import endpoint
-import application
 import log
 
 # Buddy class
@@ -231,7 +224,3 @@ class SettingDialog(tk.Toplevel):
 
     def onCancel(self):
         self.destroy()
-
-
-if __name__ == '__main__':
-    application.main()

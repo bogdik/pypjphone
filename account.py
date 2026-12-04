@@ -1,20 +1,15 @@
 import sys
 import time
-from tinydb import TinyDB, Query
-if sys.version_info[0] >= 3: # Python 3
-    import tkinter as tk
-    from tkinter import ttk
-    from tkinter import messagebox as msgbox
-else:
-    import Tkinter as tk
-    import tkMessageBox as msgbox
-    import ttk
+from tinydb import TinyDB
+import tkinter as tk
+from tkinter import ttk
+from tkinter import messagebox as msgbox
 
 import random
 import pjsua2 as pj
 import accountsetting
 from accountconfig import AccountConfig
-import application
+import log
 import paths
 import call
 import chat
@@ -306,7 +301,7 @@ class Account(pj.Account):
         self.app.updateAccount(self)
 
     def onOutgoingCall(self, number, dtmf_after_connect=None, with_video=False):
-        print("Outgoing call")
+        log.debug_print("Outgoing call")
         if with_video:
             self.app._applyVideoCaptureDevice(self)
         c = call.Call(self)
@@ -346,7 +341,7 @@ class Account(pj.Account):
                     if self.app.tv.item(acc, 'text') == keyAcc:
                         for line in self.app.tv.get_children(acc):
                             if self.app.tv.item(line, 'text') == str(keyAcc) + '^' + str(key):
-                                print("LINE STATUS ")
+                                log.debug_print("LINE STATUS ")
                                 if self.app.tv.item(acc)['values'][1] == "Unregistered":
                                     #if msgbox.askquestion("Account unregistered", "Register account to out call?",default=msgbox.YES) == u'yes':
                                     self.app._onAccContextMenu('Reregister')
@@ -369,7 +364,7 @@ class Account(pj.Account):
                 pass
 
     def onIncomingCall(self, prm):
-        print("Incoming call")
+        log.debug_print("Incoming call")
         self.prm = prm
         c = call.Call(self, call_id=self.prm.callId)
         ci = c.getInfo()
@@ -582,7 +577,3 @@ class AccountListFrame(ttk.Frame):
             acc.setDefault()
         for acc in self.accList:
             self.updateAccount(acc)
-
-
-if __name__ == '__main__':
-    application.main()

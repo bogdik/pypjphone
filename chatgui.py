@@ -17,15 +17,8 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA 
 #
-import sys
-if sys.version_info[0] >= 3: # Python 3
-    import tkinter as tk
-    from tkinter import ttk
-    from tkinter import messagebox as msgbox
-else:
-    import Tkinter as tk
-    import ttk
-    import tkMessageBox as msgbox
+import tkinter as tk
+from tkinter import ttk
 
 
 class TextObserver:

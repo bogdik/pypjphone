@@ -18,9 +18,7 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA 
 #
-import sys
 import pjsua2 as pj
-import application
 
 
 class BuddyConfig(pj.BuddyConfig):
@@ -31,8 +29,3 @@ class BuddyConfig(pj.BuddyConfig):
         self.type = ""
         pj.BuddyConfig.__init__(self)
         pj.BuddyConfig.instance = self
-
-
-
-if __name__ == '__main__':
-    application.main()

@@ -1,17 +1,8 @@
-import sys,os
+import os
 import threading
 import datetime
-if sys.version_info[0] >= 3: # Python 3
-    import tkinter as tk
-    from tkinter import ttk
-    from tkinter import messagebox as msgbox
-else:
-    import Tkinter as tk
-    import tkMessageBox as msgbox
-    import ttk
 
 import pjsua2 as pj
-import application
 import endpoint as ep
 import log
 
@@ -304,7 +295,7 @@ class Call(pj.Call):
     def onCallMediaState(self, prm):
         try:
             ci = self.getInfo()
-        except:
+        except Exception:
             if not self.connected:
                 self.rejected = True
             return
@@ -399,7 +390,3 @@ class Call(pj.Call):
     def onCallMediaTransportState(self, prm):
         #msgbox.showinfo("pygui", "Media transport state")
         pass
-
-
-if __name__ == '__main__':
-    application.main()

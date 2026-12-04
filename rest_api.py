@@ -196,7 +196,6 @@ def _check_token(handler):
 
 def _run_on_main(fn, *args):
     """Run fn(*args) on main thread; return result or raise."""
-    import queue
     event = threading.Event()
     result_holder = {}
     _app._api_queue.put((fn, args, event, result_holder))

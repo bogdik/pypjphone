@@ -19,17 +19,10 @@
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA 
 #
 import sys
-if sys.version_info[0] >= 3: # Python 3
-    import tkinter as tk
-    from tkinter import ttk
-    from tkinter import messagebox as msgbox
-else:
-    import Tkinter as tk
-    import tkMessageBox as msgbox
-    import ttk
+import tkinter as tk
+from tkinter import ttk
 
 import pjsua2 as pj
-import application
 
 # При сборке без консоли (console=False) sys.stdout может быть None
 write = getattr(sys.stdout, 'write', lambda s: None)
@@ -143,8 +136,5 @@ class Logger(pj.LogWriter):
             if _log_to_console:
                 write(entry.msg + "\r\n")
             writeLog(entry)
-        except:
+        except Exception:
             pass
-
-if __name__ == '__main__':
-    application.main()

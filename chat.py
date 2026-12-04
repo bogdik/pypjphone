@@ -19,14 +19,9 @@
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA 
 #
 import sys
-if sys.version_info[0] >= 3: # Python 3
-    import tkinter as tk
-    from tkinter import ttk
-else:
-    import Tkinter as tk
-    import ttk
+import tkinter as tk
+from tkinter import ttk
 
-import os
 from datetime import datetime
 from tinydb import TinyDB, Query
 
@@ -157,7 +152,7 @@ class Chat(gui.ChatObserver):
 
             try:
                 target.sendTypingIndication(type_ind_param)
-            except:
+            except Exception:
                 pass
 
     def _sendInstantMessage(self, msg, sender_uri_str=''):
@@ -179,7 +174,7 @@ class Chat(gui.ChatObserver):
 
             try:
                 target.sendInstantMessage(send_im_param)
-            except:
+            except Exception:
                 # error will be handled via Account::onInstantMessageStatus()
                 pass
 
@@ -197,7 +192,7 @@ class Chat(gui.ChatObserver):
             self._callList[idx] = call_inst
             call_inst.chat = self
             call_inst.peerUri = bud.cfg.uri
-        except:
+        except Exception:
             assert(0) # idx must be found!
 
     def showWindow(self, show_text_chat = False):
@@ -337,7 +332,7 @@ class Chat(gui.ChatObserver):
 
             try:
                 c.makeCall(uri_str, call_param)
-            except:
+            except Exception:
                 self._callList[idx] = None
                 self._gui.audioUpdateState(uri_str, gui.AudioState.FAILED)
                 fails.append(p)
@@ -374,7 +369,7 @@ class Chat(gui.ChatObserver):
                 send_im_param.content = conf_welcome_str
                 try:
                     thecall.sendInstantMessage(send_im_param)
-                except:
+                except Exception:
                     pass
 
                 # inform others, including self
@@ -392,7 +387,7 @@ class Chat(gui.ChatObserver):
             try:
                 idx = self._callList.index(thecall)
                 if idx >= 0: self._callList[idx] = None
-            except:
+            except Exception:
                 pass
 
             self.addMessage(None, "Call to '%s' disconnected: %s" % (thecall.peerUri, info.lastReason))

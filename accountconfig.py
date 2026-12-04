@@ -18,18 +18,8 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA 
 #
-import sys
-if sys.version_info[0] >= 3: # Python 3
-    import tkinter as tk
-    from tkinter import ttk
-    from tkinter import messagebox as msgbox
-else:
-    import Tkinter as tk
-    import tkMessageBox as msgbox
-    import ttk
 
 import pjsua2 as pj
-import application
 
 
 class AccountConfig(pj.AccountConfig):
@@ -50,7 +40,3 @@ class AccountConfig(pj.AccountConfig):
         self.autoAnswer = False
         self.autoTransfer = ""
         self.dtmfMethod = "auto"  # "auto" | "rfc2833" | "sip_info" | "inband" — метод отправки DTMF для аккаунта
-
-
-if __name__ == '__main__':
-    application.main()

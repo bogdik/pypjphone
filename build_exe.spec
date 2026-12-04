@@ -22,7 +22,10 @@ else:
 hidden_imports = [
     'account', 'accountconfig', 'accountsetting', 'buddy', 'buddyconfig',
     'call', 'chat', 'chatgui', 'endpoint', 'log', 'paths', 'settings',
-    'api_config', 'dtmf_inband', 'rest_api',
+    'api_config', 'dtmf_inband', 'rest_api', 'version',
+    'phone', 'phone.accounts', 'phone.api_accounts', 'phone.api_calls', 'phone.api_data',
+    'phone.calls', 'phone.compat', 'phone.contacts', 'phone.controls', 'phone.dialogs',
+    'phone.history', 'phone.utils', 'phone.video',
     # Явно подтягиваем зависимости, которые могут не попасть при анализе
     'pjsua2', '_pjsua2',
     'PIL', 'PIL.Image', 'PIL.ImageTk', 'PIL._tkinter_finder',

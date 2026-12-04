@@ -48,18 +48,12 @@ def _save_video_options(opts):
 		pass
 
 
-if sys.version_info[0] >= 3: # Python 3
-	import tkinter as tk
-	from tkinter import ttk
-	from tkinter import messagebox as msgbox
-	from tkinter import filedialog as fd
-else:
-	import Tkinter as tk
-	import tkMessageBox as msgbox
-	import ttk
+import tkinter as tk
+from tkinter import ttk
+from tkinter import messagebox as msgbox
+from tkinter import filedialog as fd
 
 import pjsua2 as pj
-#import application
 
 class AudioDeviceConfig:
 	def __init__(self,name, idDev,nameDev):

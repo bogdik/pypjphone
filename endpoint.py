@@ -18,18 +18,8 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA 
 #
-import sys
-if sys.version_info[0] >= 3: # Python 3
-    import tkinter as tk
-    from tkinter import ttk
-    from tkinter import messagebox as msgbox
-else:
-    import Tkinter as tk
-    import tkMessageBox as msgbox
-    import ttk
 
 import pjsua2 as pj
-import application
 
 
 class Endpoint(pj.Endpoint):
@@ -47,7 +37,3 @@ def validateUri(uri):
 
 def validateSipUri(uri):
     return Endpoint.instance.utilVerifySipUri(uri) == pj.PJ_SUCCESS
-
-
-if __name__ == '__main__':
-    application.main()
