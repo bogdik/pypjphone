@@ -10,6 +10,12 @@ SIP-софтфон в стиле MicroSIP на Python: GUI на tkinter пове
 - сворачивание в трей (pystray);
 - REST API: passive (HTTP-сервер) и active (опрос URL в стиле TR-069).
 
+| Номеронабиратель | Активный звонок | История | Контакты |
+|:---:|:---:|:---:|:---:|
+| ![Номеронабиратель](docs/screenshots/01_main.png) | ![Звонок](docs/screenshots/02_call.png) | ![История](docs/screenshots/03_history.png) | ![Контакты](docs/screenshots/04_contacts.png) |
+
+<sub>Скриншоты сняты на Ubuntu 24.04 с pjsua2 2.14.1 из репозитория: тестовый аккаунт, звонок на локальный `pjsua` с автоответом.</sub>
+
 ## Требования
 
 - Python 3.6+ (для Windows-сборки pjsua2 из репозитория — 32-bit Python той же версии, под которую собран `_pjsua2.pyd`)
@@ -28,9 +34,19 @@ pip install -r requirements.txt
 |-----------|-------|------------------|
 | Windows | `pjsua2.py`, `_pjsua2.pyd`, `SDL2.dll`, `libssl-3.dll`, `libcrypto-3.dll` | 2.14.1 |
 | Windows (с ffmpeg) | `_pjsua2_2.14_ffmpeg.pyd` — переименуйте в `_pjsua2.pyd` | 2.14.1 |
-| Linux x86_64 | `_pjsua2.so`, `lib/*.so*` (`installLibs.sh`) | 2.11.1 |
+| Linux x86_64 | `pjsua2.py`, `_pjsua2.so` (pjproject слинкован статически) | 2.14.1 |
 
-Linux-сборка старая: она не совпадает с `pjsua2.py` (2.14) и требует OpenSSL 1.1 (`libcrypto.so.1.1`), которого нет в свежих дистрибутивах. На Linux надёжнее собрать pjsua2 из pjproject самостоятельно. Сборка под Windows описана в [docs/Compile_pjsua2_windows.md](docs/Compile_pjsua2_windows.md).
+`pjsua2.py` общий для обеих платформ: Linux-модуль собран с теми же флагами SWIG, что и Windows.
+
+**Linux.** `_pjsua2.so` собран под Ubuntu 24.04 и CPython 3.12 с видео (SDL2, ffmpeg, V4L2, H.264/VP8) и кодеками Opus, G.729, AMR. Системные библиотеки, которые ему нужны:
+
+```bash
+sudo apt install python3-tk python3-pil.imagetk libsdl2-2.0-0 libavcodec60 libswscale7 libavutil58 \
+  libv4l-0t64 libopenh264-7 libvpx9 libopus0 libbcg729-0 libopencore-amrnb0 libopencore-amrwb0 \
+  libvo-amrwbenc0 libasound2t64 libssl3t64
+```
+
+Для другого дистрибутива или версии Python соберите модуль сами: [docs/BUILD_LINUX.md](docs/BUILD_LINUX.md). Сборка под Windows: [docs/Compile_pjsua2_windows.md](docs/Compile_pjsua2_windows.md).
 
 ## Запуск
 
