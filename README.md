@@ -1,26 +1,28 @@
 # PyPjPhone
 
-SIP-софтфон в стиле MicroSIP на Python: GUI на tkinter поверх [PJSIP](https://www.pjsip.org/) (pjsua2).
+**English** | [Русский](README.ru.md)
 
-- звонки, несколько аккаунтов, hold/unhold, transfer, локальная конференция;
-- видеозвонки (встраивание SDL-окна);
-- контакты, история звонков, быстрый набор с BLF/presence;
-- чат (SIP MESSAGE);
-- запись разговоров, DND, автоответ, DTMF (RFC 2833 / SIP INFO / inband), DTMF-последовательности после соединения (`номер,(900)9,8`);
-- сворачивание в трей (pystray);
-- REST API: passive (HTTP-сервер) и active (опрос URL в стиле TR-069).
+A MicroSIP-style SIP softphone in Python: a tkinter GUI on top of [PJSIP](https://www.pjsip.org/) (pjsua2).
 
-| Номеронабиратель | Активный звонок | История | Контакты |
+- calls, multiple accounts, hold/unhold, transfer, local conference;
+- video calls (embedded SDL window);
+- contacts, call history, speed dial with BLF/presence;
+- chat (SIP MESSAGE);
+- call recording, DND, auto-answer, DTMF (RFC 2833 / SIP INFO / inband), DTMF sequences after connect (`number,(900)9,8`);
+- minimize to tray (pystray);
+- REST API: passive (HTTP server) and active (TR-069-style URL polling).
+
+| Dialpad | Active call | History | Contacts |
 |:---:|:---:|:---:|:---:|
-| ![Номеронабиратель](docs/screenshots/01_main.png) | ![Звонок](docs/screenshots/02_call.png) | ![История](docs/screenshots/03_history.png) | ![Контакты](docs/screenshots/04_contacts.png) |
+| ![Dialpad](docs/screenshots/01_main.png) | ![Call](docs/screenshots/02_call.png) | ![History](docs/screenshots/03_history.png) | ![Contacts](docs/screenshots/04_contacts.png) |
 
-<sub>Скриншоты сняты на Ubuntu 24.04 с pjsua2 2.14.1 из репозитория: тестовый аккаунт, звонок на локальный `pjsua` с автоответом.</sub>
+<sub>Screenshots taken on Ubuntu 24.04 with the pjsua2 2.14.1 build from this repository: a test account calling a local auto-answering `pjsua`.</sub>
 
-## Требования
+## Requirements
 
-- Python 3.6+ (для Windows-сборки pjsua2 из репозитория — 32-bit Python той же версии, под которую собран `_pjsua2.pyd`)
-- **pjsua2** — Python-биндинги PJSIP
-- Pillow, TinyDB, pystray (опционально — без него закрытие окна сразу предлагает выход)
+- Python 3.6+ (the Windows pjsua2 build in this repository needs 32-bit Python of the same version `_pjsua2.pyd` was built for)
+- **pjsua2**: the PJSIP Python bindings
+- Pillow, TinyDB, pystray (optional: without it, closing the window offers to quit instead of minimizing to tray)
 
 ```bash
 pip install -r requirements.txt
@@ -28,17 +30,17 @@ pip install -r requirements.txt
 
 ### pjsua2
 
-В репозитории лежат готовые бинарники:
+Prebuilt binaries are included:
 
-| Платформа | Файлы | Версия pjproject |
-|-----------|-------|------------------|
+| Platform | Files | pjproject version |
+|----------|-------|-------------------|
 | Windows | `pjsua2.py`, `_pjsua2.pyd`, `SDL2.dll`, `libssl-3.dll`, `libcrypto-3.dll` | 2.14.1 |
-| Windows (с ffmpeg) | `_pjsua2_2.14_ffmpeg.pyd` — переименуйте в `_pjsua2.pyd`; нужны DLL ffmpeg 4.4 (`avcodec-58.dll` и др.), их в репозитории нет | 2.14.1 |
-| Linux x86_64 | `pjsua2.py`, `_pjsua2.so` (pjproject слинкован статически) | 2.14.1 |
+| Windows (with ffmpeg) | `_pjsua2_2.14_ffmpeg.pyd`, rename it to `_pjsua2.pyd`; it needs the ffmpeg 4.4 DLLs (`avcodec-58.dll` etc.), which are not in the repository | 2.14.1 |
+| Linux x86_64 | `pjsua2.py`, `_pjsua2.so` (pjproject linked statically) | 2.14.1 |
 
-`pjsua2.py` общий для обеих платформ: Linux-модуль собран с теми же флагами SWIG, что и Windows.
+`pjsua2.py` is shared by both platforms: the Linux module is built with the same SWIG flags as the Windows one.
 
-**Linux.** `_pjsua2.so` собран под Ubuntu 24.04 и CPython 3.12 с видео (SDL2, ffmpeg, V4L2, H.264/VP8) и кодеками Opus, G.729, AMR. Системные библиотеки, которые ему нужны:
+**Linux.** `_pjsua2.so` is built for Ubuntu 24.04 and CPython 3.12, with video (SDL2, ffmpeg, V4L2, H.264/VP8) and the Opus, G.729 and AMR codecs. It needs these system libraries:
 
 ```bash
 sudo apt install python3-tk python3-pil.imagetk libsdl2-2.0-0 libavcodec60 libswscale7 libavutil58 \
@@ -46,73 +48,73 @@ sudo apt install python3-tk python3-pil.imagetk libsdl2-2.0-0 libavcodec60 libsw
   libvo-amrwbenc0 libasound2t64 libssl3t64
 ```
 
-Для другого дистрибутива или версии Python соберите модуль сами: [docs/BUILD_LINUX.md](docs/BUILD_LINUX.md). Сборка под Windows: [docs/BUILD_WINDOWS.md](docs/BUILD_WINDOWS.md) (файлы для неё — в [windows/overlay/](windows/overlay/)).
+For another distribution or Python version, build the module yourself: [docs/BUILD_LINUX.md](docs/BUILD_LINUX.md). Windows build: [docs/BUILD_WINDOWS.md](docs/BUILD_WINDOWS.md), with the files it needs in [windows/overlay/](windows/overlay/). Both guides are in Russian.
 
-## Запуск
+## Running
 
 ```bash
 python application.py
 ```
 
-На Windows можно использовать `start.bat` (путь к Python задаётся переменной `PYEXE`).
+On Windows you can use `start.bat` (set the Python path with the `PYEXE` variable).
 
-При первом запуске добавьте SIP-аккаунт: **File → Add account..**. Настройки сохраняются в `config.conf`, данные — в `db/`.
+On first run, add a SIP account via **File → Add account..**. Settings are saved to `config.conf`, data to `db/`.
 
-## Структура проекта
+## Project layout
 
 ```
-application.py      точка входа; PhoneMain: построение UI, трей, конфиг, start()
-phone/              части PhoneMain, вынесенные в миксины
-  calls.py            набор номера, линии звонков, DTMF, отслеживание состояния
-  controls.py         DND, автоответ, запись, громкость/mute, конференция
-  video.py            видеоустройства, окна видео, встраивание SDL
-  history.py          вкладка Calls (история)
-  contacts.py         вкладка Contacts, импорт/экспорт CSV
-  accounts.py         дерево аккаунтов и быстрого набора, контекстные меню
-  api_calls.py        REST API: звонки и медиа
-  api_accounts.py     REST API: аккаунты, buddies, presence
-  api_data.py         REST API: история, контакты, чат
-  dialogs.py          небольшие диалоги
-  utils.py            функции без GUI (разбор номера с DTMF и т.п.)
-  compat.py           опциональные зависимости (pystray, rest_api, dtmf_inband)
-account.py, call.py, buddy.py, chat.py, endpoint.py   обёртки над классами pjsua2
-settings.py, accountsetting.py, chatgui.py, log.py     окна настроек, чата, логов
+application.py      entry point; PhoneMain: UI construction, tray, config, start()
+phone/              parts of PhoneMain split out into mixins
+  calls.py            dialing, call lines, DTMF, call state tracking
+  controls.py         DND, auto-answer, recording, volume/mute, conference
+  video.py            video devices, video windows, SDL embedding
+  history.py          Calls tab (history)
+  contacts.py         Contacts tab, CSV import/export
+  accounts.py         account and speed-dial tree, context menus
+  api_calls.py        REST API: calls and media
+  api_accounts.py     REST API: accounts, buddies, presence
+  api_data.py         REST API: history, contacts, chat
+  dialogs.py          small dialogs
+  utils.py            GUI-free helpers (number + DTMF parsing etc.)
+  compat.py           optional dependencies (pystray, rest_api, dtmf_inband)
+account.py, call.py, buddy.py, chat.py, endpoint.py   wrappers around pjsua2 classes
+settings.py, accountsetting.py, chatgui.py, log.py     settings, chat and log windows
 rest_api.py, api_config.py                             REST API
-paths.py, version.py                                   пути к данным, версия
-tests/              юнит-тесты (без GUI и pjsua2)
-windows/overlay/    файлы поверх pjproject для сборки pjsua2 под Windows
-test/               ручные скрипты проверки REST API, см. test/README.md
+paths.py, version.py                                   data paths, version
+tests/              unit tests (no GUI or pjsua2 needed)
+windows/overlay/    files placed over pjproject to build pjsua2 on Windows
+test/               manual REST API test scripts, see test/README.md
 ```
 
-`PhoneMain` собирается из миксинов: `class PhoneMain(VideoMixin, CallsMixin, ..., tk.Tk)`. Миксины не имеют своего `__init__` — всё состояние создаётся в `PhoneMain.__init__`.
+`PhoneMain` is assembled from mixins: `class PhoneMain(VideoMixin, CallsMixin, ..., tk.Tk)`. The mixins have no `__init__` of their own; all state is created in `PhoneMain.__init__`.
 
-**Потоки.** pjsua2 работает в главном потоке (`mainThreadOnly = True`), события обрабатываются таймером `_onTimer`. HTTP-сервер REST API живёт в отдельном потоке и передаёт команды в главный через очередь `_api_queue`.
+**Threads.** pjsua2 runs on the main thread (`mainThreadOnly = True`), and events are polled by the `_onTimer` timer. The REST API HTTP server runs on its own thread and passes commands to the main thread through the `_api_queue` queue.
 
-## Тесты
+## Tests
 
 ```bash
 python -m unittest discover -s tests
 ```
 
-## Сборка exe
+## Building an exe
 
-`pyinstaller build_exe.spec` (или `build_exe.bat`) → `dist/PyPjPhone.exe`. Подробнее: [docs/BUILD_EXE.md](docs/BUILD_EXE.md).
+`pyinstaller build_exe.spec` (or `build_exe.bat`) produces `dist/PyPjPhone.exe`. Details (in Russian): [docs/BUILD_EXE.md](docs/BUILD_EXE.md).
 
 ## REST API
 
-Включается в **Settings → REST API** или файлом `db/api_config.json` (образец — [db/api_config.json.example](db/api_config.json.example)).
+Enable it in **Settings → REST API** or with `db/api_config.json` (see the sample [db/api_config.json.example](db/api_config.json.example)).
 
-- **Passive** — софтфон поднимает HTTP-сервер, внешние системы шлют команды (GET/POST).
-- **Active** — софтфон сам опрашивает URL и выполняет полученные команды, события отправляет туда же POST-запросами.
+- **Passive**: the softphone runs an HTTP server and external systems send it commands (GET/POST).
+- **Active**: the softphone polls a URL, runs the commands it gets back, and POSTs events to the same URL.
 
-Описание эндпоинтов и событий — в docstring в начале `rest_api.py`.
+Endpoints and events are described in the docstring at the top of `rest_api.py`.
 
-> **Безопасность.** По умолчанию сервер слушает только `127.0.0.1`. Без токена любой локальный процесс может управлять софтфоном — задайте `token` (заголовок `X-API-Token` или `?token=`). Не открывайте порт наружу без токена.
+> **Security.** By default the server listens on `127.0.0.1` only. Without a token, any local process can control the softphone, so set `token` (sent as the `X-API-Token` header or `?token=`). Do not expose the port to the network without a token.
 
-## Хранение данных
+## Data storage
 
-`config.conf` (включая SIP-пароли) и `db/*.json` хранятся **в открытом виде** и исключены из git через `.gitignore`. Записи разговоров — в `Rec/`.
+`config.conf` (including SIP passwords) and `db/*.json` are stored **in plain text** and are excluded from git by `.gitignore`. Call recordings go to `Rec/`.
 
-## Лицензия
+## License
 
-[GNU GPL v2](LICENSE). Проект вырос из демо-приложения pjsua Python GUI (Teluu Inc., GPL v2) и использует PJSIP.
+[GNU GPL v2](LICENSE). The project grew out of the pjsua Python GUI demo (Teluu Inc., GPL v2) and uses PJSIP.
