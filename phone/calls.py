@@ -35,7 +35,10 @@ class CallsMixin:
                         if not is_active:
                             # Сразу планируем убрать строку в UI по (keyAcc, key) — пока они есть из цикла
                             reason = getattr(call['call'], 'lastReason', '') or ''
-                            self.after(0, lambda kA=keyAcc, k=key, r=reason: self._removeCallLineUi(kA, k, r))
+                            # id первого звонка в pjsua = 0, а _deleteCallLine считает 0 недействительным
+                            # и ищет линию по номеру — поэтому передаём номер (caller_id).
+                            number = call.get('number')
+                            self.after(0, lambda kA=keyAcc, k=key, r=reason, n=number: self._removeCallLineUi(kA, k, r, caller_id=n))
                             # Запись могла быть уже удалена в watchLevel — тогда только линия уйдёт выше
                             if keyAcc not in self.activeCalls or key not in self.activeCalls[keyAcc]:
                                 continue

@@ -183,7 +183,7 @@ class Call(pj.Call):
                             pass
                     else:
                         # Любой другой статус (REMOTE_HOLD, INACTIVE и т.п.) или enable_video == False — прячем SDL-окно.
-                        if vw is not None:
+                        if vw is not None and getattr(ci.media[i], 'videoIncomingWindowId', -1) >= 0:
                             try:
                                 vw.Show(False)
                             except Exception:
@@ -319,7 +319,8 @@ class Call(pj.Call):
                 else:
                     # Любой другой статус (REMOTE_HOLD, INACTIVE и т.п.) или enable_video == False.
                     # Прячем стандартное SDL-окно pjsua, если оно было открыто.
-                    if vw is not None:
+                    # Для отключённого видео (m=video 0) окна нет (id = -1): Show() на нём — assert в pjsua.
+                    if vw is not None and getattr(ci.media[i], 'videoIncomingWindowId', -1) >= 0:
                         try:
                             vw.Show(False)
                         except Exception:
