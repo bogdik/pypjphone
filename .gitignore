@@ -1,0 +1,43 @@
+# Пользовательские конфиги (SIP-пароли, токены) и данные
+config.conf
+config_old.conf
+pyconfig.conf
+api_config.json
+window_options.json
+video_options.json
+calls.json
+contacts.json
+chats.json
+db/*
+!db/api_config.json.example
+
+# Записи разговоров
+Rec/
+
+# Логи и кэш
+*.log
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.cursorignore
+
+# Виртуальные окружения
+venv/
+.venv/
+env/
+
+# Исходники и сборки pjproject (собираются отдельно, см. docs/)
+pjproject/
+pjproject-*/
+
+# Артефакты PyInstaller
+build/
+dist/
+
+# Старые/временные файлы
+trash/

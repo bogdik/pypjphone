@@ -1,0 +1,9 @@
+{
+  "passive_enabled": false,
+  "passive_port": 8765,
+  "passive_host": "127.0.0.1",
+  "active_enabled": false,
+  "active_url": "http://127.0.0.1:9999/",
+  "active_interval_sec": 10,
+  "token": ""
+}

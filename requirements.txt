@@ -1,0 +1,5 @@
+# Минимальные зависимости (Python 3.6+)
+# pjsua2 ставится отдельно (сборка из pjproject или wheel)
+Pillow>=8.0
+tinydb>=4.0
+pystray>=0.19.0
