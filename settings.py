@@ -726,13 +726,50 @@ class Dialog(tk.Toplevel):
 		row += 1
 		ttk.Separator(frm, orient=tk.HORIZONTAL).grid(row=row, column=0, columnspan=2, sticky=tk.EW, pady=10)
 		row += 1
-		ttk.Label(frm, text='Token (optional):').grid(row=row, column=0, sticky=tk.E, pady=2, padx=8)
+		ttk.Label(frm, text='Token:').grid(row=row, column=0, sticky=tk.E, pady=2, padx=8)
 		self.cfgApiToken = tk.StringVar(value=self.apiConfig.token or '')
-		ttk.Entry(frm, textvariable=self.cfgApiToken, width=24, show='*').grid(row=row, column=1, sticky=tk.W, padx=6)
-		ttk.Label(frm, text='X-API-Token header or ?token=...').grid(row=row, column=1, sticky=tk.E, padx=6)
+		tokenFrm = ttk.Frame(frm)
+		tokenFrm.grid(row=row, column=1, sticky=tk.W, padx=6)
+		ttk.Entry(tokenFrm, textvariable=self.cfgApiToken, width=24, show='*').pack(side=tk.LEFT)
+		ttk.Button(tokenFrm, text='New', width=5, command=self._onApiNewToken).pack(side=tk.LEFT, padx=(4, 0))
+		ttk.Button(tokenFrm, text='Copy', width=5, command=self._onApiCopyToken).pack(side=tk.LEFT, padx=(4, 0))
+		row += 1
+		ttk.Label(frm, text='Required. Send as X-API-Token header, Authorization: Bearer, or ?token=...', font=('', 8), foreground='gray').grid(row=row, column=0, columnspan=2, sticky=tk.W, padx=8)
+		row += 1
+		self.cfgApiCorsAny = tk.BooleanVar(value=getattr(self.apiConfig, 'cors_allow_any', False))
+		ttk.Checkbutton(frm, text='Allow calls from any web page (CORS *)', variable=self.cfgApiCorsAny, command=self._onApiCorsToggle).grid(row=row, column=0, columnspan=2, sticky=tk.W, padx=8, pady=(6, 2))
+		row += 1
+		ttk.Label(frm, text='Only if the API is called from JavaScript in a browser page.', font=('', 8), foreground='gray').grid(row=row, column=0, columnspan=2, sticky=tk.W, padx=8)
 		row += 1
 		ttk.Label(frm, text='API changes apply after app restart.', font=('', 8), foreground='gray').grid(row=row, column=0, columnspan=2, sticky=tk.W, padx=8, pady=8)
 		self.wTab.add(frm, text='REST API')
+
+	def _onApiNewToken(self):
+		if self.cfgApiToken.get().strip() and not msgbox.askyesno('REST API', 'Replace the current token? Integrations using the old token will stop working.', parent=self):
+			return
+		self.cfgApiToken.set(ApiConfig.generate_token())
+
+	def _onApiCopyToken(self):
+		token = self.cfgApiToken.get().strip()
+		if not token:
+			token = ApiConfig.generate_token()
+			self.cfgApiToken.set(token)
+		self.clipboard_clear()
+		self.clipboard_append(token)
+
+	def _onApiCorsToggle(self):
+		"""CORS * включается только осознанно: после предупреждения и подтверждения."""
+		if not self.cfgApiCorsAny.get():
+			return
+		ok = msgbox.askyesno(
+			'Allow calls from any web page?',
+			'With this option any web site opened in your browser can send requests to the '
+			'softphone API and read the answers (call history, contacts, status).\n\n'
+			'Requests still need the API token, so keep it secret.\n\n'
+			'Enable it only if your own web page calls the API from JavaScript.\n\nEnable?',
+			icon='warning', parent=self)
+		if not ok:
+			self.cfgApiCorsAny.set(False)
 	
 	def _videoCodecMoveUp(self):
 		selection = self.videoCodecListbox.curselection()
@@ -971,6 +1008,9 @@ class Dialog(tk.Toplevel):
 				pass
 			self.apiConfig.active_ssl_verify = self.cfgApiActiveSslVerify.get()
 			self.apiConfig.token = (self.cfgApiToken.get() or '').strip()
+			if self.apiConfig.passive_enabled:
+				self.apiConfig.ensure_token()  # passive API без токена не работает
+			self.apiConfig.cors_allow_any = bool(self.cfgApiCorsAny.get())
 			self.apiConfig.save(API_CONFIG_FILE)
 		
 		self.parent.saveConfig()

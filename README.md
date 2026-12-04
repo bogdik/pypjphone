@@ -109,7 +109,12 @@ Enable it in **Settings → REST API** or with `db/api_config.json` (see the sam
 
 Endpoints and events are described in the docstring at the top of `rest_api.py`.
 
-> **Security.** By default the server listens on `127.0.0.1` only. Without a token, any local process can control the softphone, so set `token` (sent as the `X-API-Token` header or `?token=`). Do not expose the port to the network without a token.
+**Passive API security:**
+- **A token is required.** If it is empty, a random one is generated when the API starts; you can see, copy or replace it in **Settings → REST API**. Send it as the `X-API-Token` header, `Authorization: Bearer <token>`, or `?token=`.
+- **POST requests must use `Content-Type: application/json`** (otherwise 415), so a web site open in the browser cannot silently send commands to the softphone.
+- **Host.** When listening on `127.0.0.1`, only requests with `Host` set to `127.0.0.1`/`localhost`/`[::1]` are accepted (DNS rebinding protection).
+- **CORS** (`Access-Control-Allow-Origin: *`) is off. It is enabled with the **Allow calls from any web page** checkbox after a confirmation, and only makes sense if your own web page calls the API from JavaScript.
+- By default the server listens on `127.0.0.1` only. If you expose the port to the network, keep in mind that the token travels over plain HTTP.
 
 ## Data storage
 

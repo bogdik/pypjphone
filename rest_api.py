@@ -68,7 +68,12 @@ Passive API endpoints:
   POST /api/contacts/edit - изменить: body {"id": <id>, "name"?, "number"?}
   POST /api/contacts/remove - удалить: body {"id": <id>}
 
-Auth (optional): set token in settings; send header X-API-Token or query ?token=...
+Auth (required): every request must carry the token from Settings -> REST API:
+  header X-API-Token: <token>, header Authorization: Bearer <token>, or query ?token=<token>.
+  If the token is empty when the passive API starts, a random one is generated and saved.
+Requests: POST bodies must be sent with Content-Type: application/json (otherwise 415).
+  When listening on 127.0.0.1/localhost, the Host header must be a loopback name (DNS rebinding protection).
+CORS: Access-Control-Allow-Origin: * is sent only if "cors_allow_any" is enabled in settings.
 
 Active mode: server returns JSON with "commands": [{"action": "call", "account": "", "number": "123"}, ...]
   Actions: call, hangup, answer, reject, mute, record, hold, conference, dtmf, transfer, dnd, autoanswer, account_select, account_register, account_unregister, account_status, account_remove, account_add, account_edit, fastdial_list, fastdial_add, fastdial_edit, fastdial_remove, contacts_list, contact_add, contact_edit, contact_remove, call_history/history, history_remove, history_clear, record_status, redial, volume_get, volume_set, video_get, video_set, call_info, contacts_import, contacts_export, chat_send, chat_history.
@@ -141,6 +146,7 @@ Account add/edit дополнительно поддерживают (SIP Featur
   NAT: sip_stun_use, media_stun_use ("default"|"disable"), ice_enabled, ice_aggressive, ice_always_update, ice_no_host_cands,
     turn_enabled, turn_server, turn_conn_type ("udp"|"tcp"), turn_username, turn_password
 """
+import hmac
 import json
 import threading
 import time
@@ -184,15 +190,48 @@ def send_event(app, event_type, **payload):
     t.start()
 
 
+LOOPBACK_HOSTS = ('127.0.0.1', 'localhost', '::1')
+
+
 def _check_token(handler):
-    """Return True if token is not required or matches."""
-    if not _api_config or not _api_config.token:
-        return True
-    token = handler.headers.get('X-API-Token') or handler.headers.get('Authorization', '').replace('Bearer ', '')
+    """Токен обязателен: без настроенного токена запросы не принимаются."""
+    expected = (_api_config.token or '') if _api_config else ''
+    if not expected:
+        return False
+    token = handler.headers.get('X-API-Token') or ''
+    if not token:
+        auth = handler.headers.get('Authorization') or ''
+        if auth.lower().startswith('bearer '):
+            token = auth[7:].strip()
     if not token:
         qs = urllib.parse.parse_qs(urllib.parse.urlparse(handler.path).query)
         token = (qs.get('token') or [''])[0]
-    return token == _api_config.token
+    return hmac.compare_digest(token.encode('utf-8'), expected.encode('utf-8'))
+
+
+def _host_header_name(value):
+    """Имя хоста из заголовка Host без порта: '127.0.0.1:8765' -> '127.0.0.1', '[::1]:8765' -> '::1'."""
+    value = (value or '').strip().lower()
+    if value.startswith('['):
+        return value[1:value.find(']')] if ']' in value else value[1:]
+    return value.rsplit(':', 1)[0] if value.count(':') == 1 else value
+
+
+def _check_host(handler):
+    """Защита от DNS rebinding: при прослушивании loopback принимаем только loopback-имена в Host."""
+    bind = ((_api_config.passive_host if _api_config else '') or '127.0.0.1').strip().lower()
+    if bind not in LOOPBACK_HOSTS:
+        return True
+    return _host_header_name(handler.headers.get('Host')) in LOOPBACK_HOSTS
+
+
+def _is_json_request(handler):
+    ctype = (handler.headers.get('Content-Type') or '').split(';', 1)[0].strip().lower()
+    return ctype == 'application/json'
+
+
+def _cors_enabled():
+    return bool(_api_config and getattr(_api_config, 'cors_allow_any', False))
 
 
 def _run_on_main(fn, *args):
@@ -212,7 +251,8 @@ class ApiHandler(BaseHTTPRequestHandler):
         body = json.dumps(data).encode('utf-8')
         self.send_response(status)
         self.send_header('Content-Type', 'application/json; charset=utf-8')
-        self.send_header('Access-Control-Allow-Origin', '*')
+        if _cors_enabled():
+            self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Content-Length', len(body))
         self.end_headers()
         self.wfile.write(body)
@@ -220,16 +260,34 @@ class ApiHandler(BaseHTTPRequestHandler):
     def _send_error_json(self, status, message):
         self._send_json(status, {'error': message})
 
+    def _reject_request(self, post=False):
+        """Общие проверки запроса. Возвращает True, если ответ с ошибкой уже отправлен."""
+        if not _check_host(self):
+            self._send_error_json(403, 'Host not allowed')
+            return True
+        if not _check_token(self):
+            self._send_error_json(401, 'Invalid or missing token')
+            return True
+        if post and not _is_json_request(self):
+            self._send_error_json(415, 'Content-Type must be application/json')
+            return True
+        return False
+
     def do_OPTIONS(self):
-        self.send_response(200)
+        # Preflight браузера: без включённого CORS отвечаем без разрешающих заголовков — браузер запрос не отправит
+        if not _cors_enabled():
+            self.send_response(403)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
+        self.send_response(204)
         self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
         self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-API-Token, Authorization')
         self.end_headers()
 
     def do_GET(self):
-        if not _check_token(self):
-            self._send_error_json(401, 'Invalid or missing token')
+        if self._reject_request():
             return
         path = urllib.parse.urlparse(self.path).path
         if path == '/api/status' or path == '/api/':
@@ -392,8 +450,7 @@ class ApiHandler(BaseHTTPRequestHandler):
         self._send_error_json(404, 'Not found')
 
     def do_POST(self):
-        if not _check_token(self):
-            self._send_error_json(401, 'Invalid or missing token')
+        if self._reject_request(post=True):
             return
         path = urllib.parse.urlparse(self.path).path
         length = int(self.headers.get('Content-Length', 0))
@@ -1144,6 +1201,10 @@ def start_api(app, api_config):
     app._api_queue = queue.Queue()
 
     if api_config.passive_enabled:
+        if api_config.ensure_token():
+            # Без токена passive API не работает: генерируем и сохраняем, токен виден в Settings -> REST API
+            api_config.save()
+            log.logger.warning('REST API token was empty: generated a new one (see Settings -> REST API)')
         host = api_config.passive_host or '127.0.0.1'
         port = int(api_config.passive_port) if api_config.passive_port else 8765
         try:
@@ -1151,7 +1212,8 @@ def start_api(app, api_config):
             t = threading.Thread(target=server.serve_forever, daemon=True)
             t.start()
         except Exception as e:
-            print('REST API server failed:', e)
+            log.logger.error('REST API server failed on %s:%s: %s', host, port, e)
+            log.debug_print('REST API server failed:', e)
 
     if api_config.active_enabled and api_config.active_url:
         t = threading.Thread(target=_active_poller, daemon=True)

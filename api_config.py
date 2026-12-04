@@ -2,6 +2,7 @@
 """REST API configuration: passive (listen) and active (poll) modes."""
 import os
 import json
+import secrets
 
 from paths import API_CONFIG_FILE
 import log
@@ -19,7 +20,11 @@ class ApiConfig:
         self.active_url = ''
         self.active_interval_sec = DEFAULT_ACTIVE_INTERVAL
         self.active_ssl_verify = True   # False — для самоподписанных сертификатов (только для доверенных серверов)
-        self.token = ''  # optional auth: X-API-Token or ?token=...
+        # Обязателен для passive-режима: если пуст, генерируется при старте API (ensure_token)
+        self.token = ''  # X-API-Token, Authorization: Bearer или ?token=...
+        # Access-Control-Allow-Origin: * — разрешить JS с любых сайтов читать ответы API.
+        # Выключено по умолчанию, включается только осознанно в настройках.
+        self.cors_allow_any = False
 
     def load(self, path=None):
         path = path or API_CONFIG_FILE
@@ -36,6 +41,7 @@ class ApiConfig:
             self.active_interval_sec = int(d.get('active_interval_sec', self.active_interval_sec))
             self.active_ssl_verify = d.get('active_ssl_verify', self.active_ssl_verify)
             self.token = d.get('token', self.token)
+            self.cors_allow_any = bool(d.get('cors_allow_any', self.cors_allow_any))
         except Exception:
             log.swallowed()
 
@@ -51,8 +57,20 @@ class ApiConfig:
                 'active_interval_sec': self.active_interval_sec,
                 'active_ssl_verify': self.active_ssl_verify,
                 'token': self.token,
+                'cors_allow_any': self.cors_allow_any,
             }
             with open(path, 'w', encoding='utf-8') as f:
                 json.dump(d, f, indent=2)
         except Exception:
             log.swallowed()
+
+    @staticmethod
+    def generate_token():
+        return secrets.token_urlsafe(24)
+
+    def ensure_token(self):
+        """Сгенерировать токен, если он пуст. Возвращает True, если токен был создан."""
+        if (self.token or '').strip():
+            return False
+        self.token = self.generate_token()
+        return True
