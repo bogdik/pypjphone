@@ -4,6 +4,7 @@
 import os
 import math
 import wave
+import log
 
 # DTMF частоты (Hz): низкая + высокая для каждой клавиши
 _DTMF_FREQS = {
@@ -77,7 +78,7 @@ def _get_call_audio_media(pj_call):
         if getattr(pj_call, 'media', None):
             return pj_call.media
     except Exception:
-        pass
+        log.swallowed()
     try:
         import pjsua2 as pj
         ci = pj_call.getInfo()
@@ -90,7 +91,7 @@ def _get_call_audio_media(pj_call):
                 if med:
                     return med
     except Exception:
-        pass
+        log.swallowed()
     return None
 
 
@@ -102,7 +103,7 @@ def _get_playback_media(endpoint):
             if mgr and hasattr(mgr, 'getPlaybackDevMedia'):
                 return mgr.getPlaybackDevMedia()
     except Exception:
-        pass
+        log.swallowed()
     return None
 
 
@@ -119,9 +120,9 @@ def _inband_stop_and_next(app):
                 try:
                     pl.stopTransmit(state['playback_media'])
                 except Exception:
-                    pass
+                    log.swallowed()
     except Exception:
-        pass
+        log.swallowed()
     state['player'] = None
     state['idx'] += 1
     app.after(_GAP_MS, lambda: _inband_play_one(app))
@@ -135,7 +136,7 @@ def _inband_play_one(app):
         try:
             del app._dtmf_inband_state
         except Exception:
-            pass
+            log.swallowed()
         return
     d = state['digits'][state['idx']].lower()
     if d not in _DTMF_FREQS:
@@ -204,7 +205,7 @@ def _play_local_stop_and_next(app):
     try:
         state['player'].stopTransmit(state['playback_media'])
     except Exception:
-        pass
+        log.swallowed()
     state['idx'] += 1
     app.after(_GAP_MS, lambda: _play_local_next(app))
 
@@ -215,7 +216,7 @@ def _play_local_next(app):
         try:
             del app._dtmf_local_state
         except Exception:
-            pass
+            log.swallowed()
         return
     d = state['digits'][state['idx']].lower()
     if d not in _DTMF_FREQS:

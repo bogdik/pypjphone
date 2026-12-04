@@ -154,7 +154,7 @@ class DialogInCall(tk.Toplevel):
                 self.currCall.incomingRingExtra.close()
             self.currCall.incomingRingExtra = None
         except Exception:
-            pass
+            log.swallowed()
         # Убрать ссылку на диалог
         if getattr(self.parent.app, 'incomingNeed', None) and len(self.parent.app.incomingNeed) > 0 and self.parent.app.incomingNeed[0].get('dialog') == self:
             self.parent.app.incomingNeed[0]['dialog'] = None
@@ -178,7 +178,7 @@ class DialogInCall(tk.Toplevel):
         try:
             setattr(self.currCall, 'enable_video', bool(with_video))
         except Exception:
-            pass
+            log.swallowed()
         self.parent.call_prm.statusCode = pj.PJSIP_SC_OK
         self.parent.call_prm.opt.audioCount = 1
         self.parent.call_prm.opt.videoCount = 1 if with_video else 0
@@ -202,7 +202,7 @@ class DialogInCall(tk.Toplevel):
                 self.currCall.incomingRingExtra.close()
             self.currCall.incomingRingExtra = None
         except Exception:
-            pass
+            log.swallowed()
         self.currCall.answer(self.parent.call_prm)
         self.parent.app.incomingNeed.pop(0)
 
@@ -224,7 +224,7 @@ class DialogInCall(tk.Toplevel):
             self.parent.call_prm.statusCode = pj.PJSIP_SC_BUSY_HERE
             self.currCall.hangup(self.parent.call_prm)
         except Exception:
-            pass
+            log.swallowed()
         try:
             if getattr(self.currCall, 'playerIncoming', None) and getattr(self.currCall, 'incomingRingExtra', None):
                 self.currCall.playerIncoming.stopTransmit(self.currCall.incomingRingExtra)
@@ -233,7 +233,7 @@ class DialogInCall(tk.Toplevel):
                 self.currCall.incomingRingExtra.close()
             self.currCall.incomingRingExtra = None
         except Exception:
-            pass
+            log.swallowed()
         if getattr(self.parent.app, 'incomingNeed', None) and len(self.parent.app.incomingNeed) > 0 and self.parent.app.incomingNeed[0].get('dialog') == self:
             self.parent.app.incomingNeed.pop(0)
         try:
@@ -250,7 +250,7 @@ class DialogInCall(tk.Toplevel):
                         {'type': "Incoming", 'timestart': self.timestart, 'calltime': 0,
                          'Reason': getattr(self.currCall, 'lastReason', ''), 'number': self.number})
         except Exception:
-            pass
+            log.swallowed()
         self.destroy()
 
 
@@ -297,6 +297,7 @@ class Account(pj.Account):
             status = '- not created -'
         return status
 
+    @log.pj_callback
     def onRegState(self, prm):
         self.app.updateAccount(self)
 
@@ -309,7 +310,7 @@ class Account(pj.Account):
         try:
             setattr(c, 'enable_video', bool(with_video))
         except Exception:
-            pass
+            log.swallowed()
         addedtocall = ""
         if self.cfg.transport == "TLS":
             addedtocall = ";transport=TLS"
@@ -361,8 +362,9 @@ class Account(pj.Account):
             try:
                 self.app.apiConference(self.cfg.name)
             except Exception:
-                pass
+                log.swallowed()
 
+    @log.pj_callback
     def onIncomingCall(self, prm):
         log.debug_print("Incoming call")
         self.prm = prm
@@ -392,7 +394,7 @@ class Account(pj.Account):
                             {'type': "Incoming", 'timestart': time.time(), 'calltime': 0,
                              'Reason': c.lastReason, 'number': number})
             except Exception:
-                pass
+                log.swallowed()
             if rest_api:
                 rest_api.send_event(self.app, "incoming_rejected", account=self.cfg.name, number=number, reason="dnd")
             return True
@@ -467,6 +469,7 @@ class Account(pj.Account):
         self.chatList.append(ch)
         return ch
 
+    @log.pj_callback
     def onInstantMessage(self, prm):
         ch = self.findChat(prm.fromUri)
         if not ch:
@@ -474,6 +477,7 @@ class Account(pj.Account):
         ch.showWindow()
         ch.addMessage(prm.fromUri, prm.msgBody)
 
+    @log.pj_callback
     def onInstantMessageStatus(self, prm):
         if prm.code / 100 == 2:
             return
@@ -482,6 +486,7 @@ class Account(pj.Account):
             return
         ch.addMessage(None, "Failed sending message to '%s': %s" % (prm.toUri, prm.reason))
 
+    @log.pj_callback
     def onTypingIndication(self, prm):
         ch = self.findChat(prm.fromUri)
         if not ch:

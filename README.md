@@ -88,7 +88,7 @@ test/               manual REST API test scripts, see test/README.md
 
 `PhoneMain` is assembled from mixins: `class PhoneMain(VideoMixin, CallsMixin, ..., tk.Tk)`. The mixins have no `__init__` of their own; all state is created in `PhoneMain.__init__`.
 
-**Threads.** pjsua2 runs on the main thread (`mainThreadOnly = True`), and events are polled by the `_onTimer` timer. The REST API HTTP server runs on its own thread and passes commands to the main thread through the `_api_queue` queue.
+**Threads.** pjsua2 and Tk are used only from the main thread (`mainThreadOnly = True`): pjsua2 events and call state are handled by the `_onTimer` and `_callWatcherTick` timers. The REST API HTTP server and the tray icon run on their own threads and hand calls over to the main thread through queues (`_api_queue`, `call_in_ui()`).
 
 ## Tests
 
@@ -114,6 +114,8 @@ Endpoints and events are described in the docstring at the top of `rest_api.py`.
 ## Data storage
 
 `config.conf` (including SIP passwords) and `db/*.json` are stored **in plain text** and are excluded from git by `.gitignore`. Call recordings go to `Rec/`.
+
+**Logs.** `pypjphone.log` next to the program (rotated, up to 4 files of 1 MB): errors, exceptions in pjsua2 and Tk callbacks, and suppressed exceptions (at most once a minute per place). pjsua2's own log is `pygui.log`.
 
 ## License
 

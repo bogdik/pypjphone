@@ -17,7 +17,7 @@ def _load_window_options():
 			with open(WINDOW_OPTIONS_FILE, 'r', encoding='utf-8') as f:
 				return json.load(f)
 	except Exception:
-		pass
+		log.swallowed()
 	return {}
 
 
@@ -26,7 +26,7 @@ def _save_window_options(opts):
 		with open(WINDOW_OPTIONS_FILE, 'w', encoding='utf-8') as f:
 			json.dump(opts, f, indent=2, ensure_ascii=False)
 	except Exception:
-		pass
+		log.swallowed()
 
 
 def _load_video_options():
@@ -36,7 +36,7 @@ def _load_video_options():
 			with open(VIDEO_OPTIONS_FILE, 'r', encoding='utf-8') as f:
 				return json.load(f)
 	except Exception:
-		pass
+		log.swallowed()
 	return {}
 
 
@@ -45,7 +45,7 @@ def _save_video_options(opts):
 		with open(VIDEO_OPTIONS_FILE, 'w', encoding='utf-8') as f:
 			json.dump(opts, f, indent=2, ensure_ascii=False)
 	except Exception:
-		pass
+		log.swallowed()
 
 
 import tkinter as tk
@@ -180,7 +180,7 @@ class AppConfig:
 			if ad_node.hasUnread():
 				self.dcamera.readObject(ad_node)
 		except Exception:
-			pass
+			log.swallowed()
 		tp_node = root.readArray("transports")
 		self.udp.readObject(tp_node)
 		self.tcp.readObject(tp_node)
@@ -203,7 +203,7 @@ class AppConfig:
 			self._loadRestFromRoot(root)
 			return
 		except Exception:
-			pass
+			log.swallowed()
 		# Запасной путь: pjsua2 2.16+ изменил порядок полей EpConfig (confThreads/hasIoqueue), readObject падает
 		import tempfile
 		try:
@@ -223,9 +223,9 @@ class AppConfig:
 				try:
 					os.unlink(tmp_path)
 				except Exception:
-					pass
+					log.swallowed()
 		except Exception:
-			pass
+			log.swallowed()
 			
 	def saveFile(self, file):
 		json = pj.JsonDocument()
@@ -843,7 +843,7 @@ class Dialog(tk.Toplevel):
 		try:
 			log.set_console_output(enabled_console)
 		except Exception:
-			pass
+			log.swallowed()
 		
 		# Network settings
 		self.cfg.epConfig.uaConfig.nameserver.clear()
@@ -979,7 +979,7 @@ class Dialog(tk.Toplevel):
 			try:
 				self.parent.apply_video_capture_to_accounts()
 			except Exception:
-				pass
+				log.swallowed()
 		self.isOk = True
 		self.destroy()
 		

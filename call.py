@@ -64,7 +64,7 @@ class Call(pj.Call):
                 ci = self.getInfo()
                 number = (getattr(ci, 'remoteUri', '') or getattr(ci, 'remoteContact', '') or '').strip()
             except Exception:
-                pass
+                log.swallowed()
         if number and '@' in number:
             number = number.split('@')[0]
         if number and ':' in number:
@@ -111,7 +111,7 @@ class Call(pj.Call):
                     if self.media:
                         self.media.stopTransmit(rec)
                 except Exception:
-                    pass
+                    log.swallowed()
                 return True
             except Exception as e:
                 log.debug_print(f"Stop recording error: {e}")
@@ -142,7 +142,7 @@ class Call(pj.Call):
         try:
             app.after(0, lambda c=self: getattr(app, '_attachCallVideoWindow', lambda *_a, **_k: None)(c))
         except Exception:
-            pass
+            log.swallowed()
 
     def _notifyVideoWindowDestroyed(self):
         """
@@ -155,8 +155,9 @@ class Call(pj.Call):
         try:
             app.after(0, lambda c=self: getattr(app, '_detachCallVideoWindow', lambda *_a, **_k: None)(c))
         except Exception:
-            pass
+            log.swallowed()
 
+    @log.pj_callback
     def onCallState(self, prm):
         log.debug_print("CHANGE STATE")
         ci = self.getInfo()
@@ -180,19 +181,19 @@ class Call(pj.Call):
                             self.videoWindow = vw
                             self._notifyVideoWindowCreated()
                         except Exception:
-                            pass
+                            log.swallowed()
                     else:
                         # Любой другой статус (REMOTE_HOLD, INACTIVE и т.п.) или enable_video == False — прячем SDL-окно.
                         if vw is not None and getattr(ci.media[i], 'videoIncomingWindowId', -1) >= 0:
                             try:
                                 vw.Show(False)
                             except Exception:
-                                pass
+                                log.swallowed()
                         if getattr(self, 'videoWindow', None):
                             try:
                                 self._notifyVideoWindowDestroyed()
                             except Exception:
-                                pass
+                                log.swallowed()
                             self.videoWindow = None
                 # Аудио
                 if ci.media[i].type == pj.PJMEDIA_TYPE_AUDIO and \
@@ -216,13 +217,13 @@ class Call(pj.Call):
                         try:
                             app.after(300, app.apiConference)
                         except Exception:
-                            pass
+                            log.swallowed()
                     # Auto-record if account has autoRecord enabled
                     if getattr(self.acc.cfg, 'autoRecord', False) and not self.recording:
                         try:
                             self.startRecording(self._getRemoteNumber())
                         except Exception:
-                            pass
+                            log.swallowed()
                 if ci.media[i].status == pj.PJSUA_CALL_MEDIA_REMOTE_HOLD and not self.onhold:
                     # self.chat.addMessage(None, "'%s' sets call onhold" % (self.peerUri))
                     self.onhold = True
@@ -279,7 +280,7 @@ class Call(pj.Call):
                         video_key = id(self)
                     app.after(0, lambda k=video_key: app._detachCallVideoWindow_by_key(k, True))
             except Exception:
-                pass
+                log.swallowed()
         '''elif ci.state == pj.PJSIP_INV_STATE_INCOMING:
             for i in range(ci.media.size()):
                 self.player = pj.AudioMediaPlayer()
@@ -292,6 +293,7 @@ class Call(pj.Call):
                 ep.Endpoint.instance.audDevManager().getCaptureDevMedia().startTransmit(am)'''
 
 
+    @log.pj_callback
     def onCallMediaState(self, prm):
         try:
             ci = self.getInfo()
@@ -315,7 +317,7 @@ class Call(pj.Call):
                         self.videoWindow = vw
                         self._notifyVideoWindowCreated()
                     except Exception:
-                        pass
+                        log.swallowed()
                 else:
                     # Любой другой статус (REMOTE_HOLD, INACTIVE и т.п.) или enable_video == False.
                     # Прячем стандартное SDL-окно pjsua, если оно было открыто.
@@ -324,13 +326,13 @@ class Call(pj.Call):
                         try:
                             vw.Show(False)
                         except Exception:
-                            pass
+                            log.swallowed()
                     # И закрываем наше встроенное окно, если оно было.
                     if getattr(self, 'videoWindow', None):
                         try:
                             self._notifyVideoWindowDestroyed()
                         except Exception:
-                            pass
+                            log.swallowed()
                         self.videoWindow = None
             # Аудио
             if ci.media[i].type == pj.PJMEDIA_TYPE_AUDIO and \
@@ -349,13 +351,13 @@ class Call(pj.Call):
                     try:
                         app.after(300, app.apiConference)
                     except Exception:
-                        pass
+                        log.swallowed()
                 # Auto-record if account has autoRecord enabled
                 if getattr(self.acc.cfg, 'autoRecord', False) and not self.recording:
                     try:
                         self.startRecording(self._getRemoteNumber())
                     except Exception:
-                        pass
+                        log.swallowed()
             # Hold/active
             if ci.media[i].status == pj.PJSUA_CALL_MEDIA_REMOTE_HOLD and not self.onhold:
                 self.onhold = True
@@ -364,6 +366,7 @@ class Call(pj.Call):
         if self.chat:
             self.chat.updateCallMediaState(self, ci)
 
+    @log.pj_callback
     def onInstantMessage(self, prm):
         # chat instance should have been initalized
         if not self.chat: return
@@ -371,6 +374,7 @@ class Call(pj.Call):
         self.chat.addMessage(self.peerUri, prm.msgBody)
         self.chat.showWindow()
 
+    @log.pj_callback
     def onInstantMessageStatus(self, prm):
         if prm.code/100 == 2: return
         # chat instance should have been initalized
@@ -378,16 +382,19 @@ class Call(pj.Call):
 
         self.chat.addMessage(None, "Failed sending message to '%s' (%d): %s" % (self.peerUri, prm.code, prm.reason))
 
+    @log.pj_callback
     def onTypingIndication(self, prm):
         # chat instance should have been initalized
         if not self.chat: return
 
         self.chat.setTypingIndication(self.peerUri, prm.isTyping)
 
+    @log.pj_callback
     def onDtmfDigit(self, prm):
         #msgbox.showinfo("pygui", 'Got DTMF:' + prm.digit)
         pass
 
+    @log.pj_callback
     def onCallMediaTransportState(self, prm):
         #msgbox.showinfo("pygui", "Media transport state")
         pass

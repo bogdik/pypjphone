@@ -33,6 +33,7 @@ import pjsua2 as pj
 import re
 
 from paths import CHAT_HISTORY_FILE
+import log
 
 SipUriRegex = re.compile(r'(sip|sips):([^:;>@]*)@?([^:;>]*):?([^:;>]*)')
 ConfIdx = 1
@@ -153,7 +154,7 @@ class Chat(gui.ChatObserver):
             try:
                 target.sendTypingIndication(type_ind_param)
             except Exception:
-                pass
+                log.swallowed()
 
     def _sendInstantMessage(self, msg, sender_uri_str=''):
         sender_uri = ParseSipUri(sender_uri_str) if sender_uri_str else None
@@ -176,7 +177,7 @@ class Chat(gui.ChatObserver):
                 target.sendInstantMessage(send_im_param)
             except Exception:
                 # error will be handled via Account::onInstantMessageStatus()
-                pass
+                log.swallowed()
 
     def isPrivate(self):
         return len(self._participantList) <= 1
@@ -273,7 +274,7 @@ class Chat(gui.ChatObserver):
                     'time': datetime.now().isoformat()
                 })
         except Exception:
-            pass
+            log.swallowed()
 
     def _loadHistory(self):
         """Load chat history from DB and display in text frame."""
@@ -294,7 +295,7 @@ class Chat(gui.ChatObserver):
                     else:
                         self._gui.textAddMessage(body, False)
         except Exception:
-            pass
+            log.swallowed()
 
     def addMessage(self, from_uri_str, msg):
         if from_uri_str:
@@ -370,7 +371,7 @@ class Chat(gui.ChatObserver):
                 try:
                     thecall.sendInstantMessage(send_im_param)
                 except Exception:
-                    pass
+                    log.swallowed()
 
                 # inform others, including self
                 msg = "[Conf manager] %s has joined" % (thecall.peerUri)
@@ -388,7 +389,7 @@ class Chat(gui.ChatObserver):
                 idx = self._callList.index(thecall)
                 if idx >= 0: self._callList[idx] = None
             except Exception:
-                pass
+                log.swallowed()
 
             self.addMessage(None, "Call to '%s' disconnected: %s" % (thecall.peerUri, info.lastReason))
 

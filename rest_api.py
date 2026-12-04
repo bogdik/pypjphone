@@ -150,6 +150,7 @@ import urllib.request
 import urllib.error
 import urllib.parse
 from http.server import HTTPServer, BaseHTTPRequestHandler
+import log
 
 # Will be set when API is started
 _app = None
@@ -177,7 +178,7 @@ def send_event(app, event_type, **payload):
                 ctx = ssl._create_unverified_context()
             urllib.request.urlopen(req, timeout=10, context=ctx)
         except Exception:
-            pass
+            log.swallowed()
 
     t = threading.Thread(target=_post, daemon=True)
     t.start()
@@ -802,7 +803,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                         try:
                             os.unlink(tmp_path)
                         except Exception:
-                            pass
+                            log.swallowed()
             except Exception as e:
                 self._send_error_json(500, str(e))
             return
@@ -987,7 +988,7 @@ def _active_poller():
                             if items is not None:
                                 send_event(_app, 'fastdial_list', account=acc, fastdial=items)
                         except Exception:
-                            pass
+                            log.swallowed()
                 elif action == 'fastdial_add':
                     acc = cmd.get('account', '')
                     if acc and (cmd.get('name') or cmd.get('number')):
@@ -1023,32 +1024,32 @@ def _active_poller():
                         items = _run_on_main(_app.apiGetContacts)
                         send_event(_app, 'contacts_list', contacts=items)
                     except Exception:
-                        pass
+                        log.swallowed()
                 elif action in ('call_history', 'history'):
                     limit = cmd.get('limit', 50)
                     try:
                         items = _run_on_main(_app.apiGetHistory, limit)
                         send_event(_app, 'call_history', history=items, limit=limit)
                     except Exception:
-                        pass
+                        log.swallowed()
                 elif action == 'history_remove':
                     entry_id = cmd.get('id')
                     if entry_id is not None:
                         try:
                             _run_on_main(_app.apiRemoveHistoryEntry, entry_id)
                         except Exception:
-                            pass
+                            log.swallowed()
                 elif action == 'history_clear':
                     try:
                         _run_on_main(_app.apiClearHistory)
                     except Exception:
-                        pass
+                        log.swallowed()
                 elif action == 'record_status':
                     try:
                         status = _run_on_main(_app.apiGetRecordStatus)
                         send_event(_app, 'record_status', **status)
                     except Exception:
-                        pass
+                        log.swallowed()
                 elif action == 'redial':
                     acc = cmd.get('account', '')
                     _run_on_main(_app.apiRedial, acc if acc else None)
@@ -1057,7 +1058,7 @@ def _active_poller():
                         volume = _run_on_main(_app.apiGetVolume)
                         send_event(_app, 'volume_status', **volume)
                     except Exception:
-                        pass
+                        log.swallowed()
                 elif action == 'volume_set':
                     playback = cmd.get('playback')
                     capture = cmd.get('capture')
@@ -1068,7 +1069,7 @@ def _active_poller():
                         video = _run_on_main(_app.apiGetVideo)
                         send_event(_app, 'video_status', **video)
                     except Exception:
-                        pass
+                        log.swallowed()
                 elif action == 'video_set':
                     enabled = cmd.get('enabled', True)
                     _run_on_main(_app.apiSetVideo, bool(enabled))
@@ -1080,7 +1081,7 @@ def _active_poller():
                         if info:
                             send_event(_app, 'call_info', **info)
                     except Exception:
-                        pass
+                        log.swallowed()
                 elif action == 'contacts_import':
                     # Import from file path (server should provide file path)
                     file_path = cmd.get('file_path', '')
@@ -1106,7 +1107,7 @@ def _active_poller():
                             items = _run_on_main(_app.apiGetChatHistory, acc, number, limit)
                             send_event(_app, 'chat_history', account=acc, number=number, history=items, limit=limit)
                         except Exception:
-                            pass
+                            log.swallowed()
                 elif action == 'contact_add':
                     name = cmd.get('name', '')
                     number = cmd.get('number', '')
@@ -1125,9 +1126,9 @@ def _active_poller():
                         status = _run_on_main(_app.apiGetStatus)
                         send_event(_app, "accounts", accounts=status.get('accounts', []))
                     except Exception:
-                        pass
+                        log.swallowed()
             except Exception:
-                pass
+                log.swallowed()
 
         time.sleep(max(1, _api_config.active_interval_sec))
 

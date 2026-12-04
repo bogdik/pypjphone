@@ -4,6 +4,7 @@ import os
 import json
 
 from paths import API_CONFIG_FILE
+import log
 
 DEFAULT_PORT = 8765
 DEFAULT_ACTIVE_INTERVAL = 30
@@ -36,7 +37,7 @@ class ApiConfig:
             self.active_ssl_verify = d.get('active_ssl_verify', self.active_ssl_verify)
             self.token = d.get('token', self.token)
         except Exception:
-            pass
+            log.swallowed()
 
     def save(self, path=None):
         path = path or API_CONFIG_FILE
@@ -54,4 +55,4 @@ class ApiConfig:
             with open(path, 'w', encoding='utf-8') as f:
                 json.dump(d, f, indent=2)
         except Exception:
-            pass
+            log.swallowed()

@@ -31,7 +31,7 @@ class ApiCallsMixin:
         except queue.Empty:
             pass
         except Exception:
-            pass
+            log.swallowed()
 
     def apiGetStatus(self):
         """Return status dict for REST API (call from main thread)."""
@@ -43,7 +43,7 @@ class ApiCallsMixin:
                     ai = acc.getInfo()
                     reg = 'registered' if getattr(ai, 'regIsActive', False) else 'unregistered'
             except Exception:
-                pass
+                log.swallowed()
             accs.append({
                 'name': acc.cfg.name,
                 'uri': getattr(acc.cfg, 'idUri', ''),
@@ -61,7 +61,7 @@ class ApiCallsMixin:
                         'recording': getattr(c.get('call'), 'recording', False)
                     })
                 except Exception:
-                    pass
+                    log.swallowed()
         incoming = []
         if getattr(self, 'incomingNeed', None):
             for inc in self.incomingNeed:
@@ -69,7 +69,7 @@ class ApiCallsMixin:
                     n = inc.get('dialog') and getattr(inc['dialog'], 'number', '') or ''
                     incoming.append({'number': n})
                 except Exception:
-                    pass
+                    log.swallowed()
         dial_state = 'idle'
         if getattr(self, 'dial', None) and self.dial['bg'] == 'red':
             dial_state = 'in_call'
@@ -79,7 +79,7 @@ class ApiCallsMixin:
             if cur:
                 selected_acc = cur.cfg.name
         except Exception:
-            pass
+            log.swallowed()
         mute_mic = False
         mute_speaker = False
         call = self._getActiveCall()
@@ -133,7 +133,7 @@ class ApiCallsMixin:
                 d.onCancel()
                 return True
             except Exception:
-                pass
+                log.swallowed()
         return False
 
     def apiHold(self, hold):
@@ -241,11 +241,11 @@ class ApiCallsMixin:
                     try:
                         m1.startTransmit(m2)
                     except Exception:
-                        pass
+                        log.swallowed()
                     try:
                         m2.startTransmit(m1)
                     except Exception:
-                        pass
+                        log.swallowed()
             return True
         except Exception:
             return False
@@ -423,7 +423,7 @@ class ApiCallsMixin:
                     if top and bool(top.winfo_exists()) and top.state() == 'withdrawn':
                         enabled = False
                 except Exception:
-                    pass
+                    log.swallowed()
             return {'enabled': enabled}
         except Exception as e:
             log.debug_print('apiGetVideo error: %s' % e)
@@ -482,7 +482,7 @@ class ApiCallsMixin:
                     if ci.connectDuration.sec > 0:
                         info['duration'] = ci.connectDuration.sec
             except Exception:
-                pass
+                log.swallowed()
             return info
         except Exception as e:
             log.debug_print('apiGetCallInfo error: %s' % e)

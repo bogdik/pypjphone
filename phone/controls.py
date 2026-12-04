@@ -8,6 +8,7 @@ import pjsua2 as pj
 
 from phone.compat import rest_api
 from phone.utils import call_allows_reinvite
+import log
 
 
 class ControlsMixin:
@@ -169,7 +170,7 @@ class ControlsMixin:
         if not acc_name:
             return
         # Кнопка Conf всегда «собирает» текущие звонки в конференцию (без ручного OFF).
-        # Выход из конференции теперь только авто, когда звонков < 2 (см. watcherAlliveCalls).
+        # Выход из конференции теперь только авто, когда звонков < 2 (см. CallsMixin.watchCallsOnce).
         self._conf_accounts.add(acc_name)
         acc_calls = self.activeCalls.get(acc_name, {}) if getattr(self, 'activeCalls', None) else {}
         for cid, info in list(acc_calls.items()):
@@ -189,7 +190,7 @@ class ControlsMixin:
         try:
             self.apiConference(acc_name)
         except Exception:
-            pass
+            log.swallowed()
         self._updateConfButtonIcon()
 
     def _getCallAudioMedia(self, pj_call):
@@ -203,7 +204,7 @@ class ControlsMixin:
                     if med:
                         return pj.AudioMedia.typecastFromMedia(med)
         except Exception:
-            pass
+            log.swallowed()
         return getattr(pj_call, 'media', None)
 
     def _getActiveCallsForAccount(self, account_name=None):
@@ -237,7 +238,7 @@ class ControlsMixin:
                     cinfo['state'] = 'Active'
                     pj_call.onhold = False
                 except Exception:
-                    pass
+                    log.swallowed()
             media = self._getCallAudioMedia(pj_call)
             if not media:
                 continue
@@ -261,13 +262,13 @@ class ControlsMixin:
                     try:
                         m1.stopTransmit(m2)
                     except Exception:
-                        pass
+                        log.swallowed()
                     try:
                         m2.stopTransmit(m1)
                     except Exception:
-                        pass
+                        log.swallowed()
         except Exception:
-            pass
+            log.swallowed()
 
     def _updateConfButtonIcon(self):
         """Обновить иконку левой нижней кнопки:

@@ -17,6 +17,7 @@ IMG_DIR = os.path.join(_RESOURCE_BASE, 'img')
 CALLS_DB_PATH = os.path.join(DB_DIR, 'calls.json')
 CONTACTS_DB_PATH = os.path.join(DB_DIR, 'contacts.json')
 CONFIG_FILE = os.path.join(_BASE, 'config.conf')
+APP_LOG_FILE = os.path.join(_BASE, 'pypjphone.log')  # ошибки и подавленные исключения приложения
 WINDOW_OPTIONS_FILE = os.path.join(DB_DIR, 'window_options.json')
 VIDEO_OPTIONS_FILE = os.path.join(DB_DIR, 'video_options.json')
 API_CONFIG_FILE = os.path.join(DB_DIR, 'api_config.json')

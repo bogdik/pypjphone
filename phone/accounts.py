@@ -39,7 +39,7 @@ class AccountsMixin:
             if vc is not None and hasattr(vc, 'autoShowIncoming'):
                 vc.autoShowIncoming = False
         except Exception:
-            pass
+            log.swallowed()
         acc = account.Account(self)
         acc.cfg = acc_cfg
         self.accList.append(acc)
@@ -110,7 +110,7 @@ class AccountsMixin:
         try:
             self._lastSelectedAccountName = (acc_obj.cfg.name or '').strip()
         except Exception:
-            pass
+            log.swallowed()
         return acc_obj
 
     def _onAccContextMenu(self, label):
@@ -235,7 +235,7 @@ class AccountsMixin:
             try:
                 self.apiConference(keyAcc)
             except Exception:
-                pass
+                log.swallowed()
             self._updateConfButtonIcon()
         elif action == 'remove_from_conference':
             self._conf_accounts.discard(keyAcc)
@@ -257,7 +257,7 @@ class AccountsMixin:
             try:
                 self._breakConferenceForAccount(keyAcc)
             except Exception:
-                pass
+                log.swallowed()
             self._updateConfButtonIcon()
 
     def _onBuddyContextMenu(self, label, bud):

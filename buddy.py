@@ -43,6 +43,7 @@ class Buddy(pj.Buddy):
                 status = 'Unknown'
         return status or 'Unknown'
 
+    @log.pj_callback
     def onBuddyState(self):
         self.app.updateBuddy(self)
 
@@ -55,6 +56,7 @@ class Buddy(pj.Buddy):
             self.app.after(500, self.buttonRinging(self.button['bg']))
 
 
+    @log.pj_callback
     def onBuddyEvSubState(self, prm):
         #print(pj.PJSIP_EVENT_RX_MSG)
         #print(prm.e.body.rxMsg.rdata.info)

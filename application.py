@@ -8,6 +8,8 @@
 Здесь остаются построение интерфейса, жизненный цикл (start/закрытие/трей) и конфиг.
 """
 import os
+import queue
+import sys
 import threading
 import tkinter as tk
 from tkinter import ttk
@@ -74,6 +76,7 @@ class PhoneMain(
         self.title(self.nameApp)
         self.quitting = False
         self._api_queue = None  # set by rest_api when enabled (queue for main-thread commands)
+        self._uiQueue = queue.SimpleQueue()  # вызовы из чужих потоков (трей), выполняются в _onTimer
         self.logger = log.Logger()
         self.ep = endpoint.Endpoint()
         self.ep.libCreate()
@@ -116,8 +119,9 @@ class PhoneMain(
         self._build_side_panels()
 
         self.in_C_focus = False
-        self.threadWatchCall = threading.Thread(target=self.watcherAlliveCalls)
-        self.threadWatchCall.start()
+        self._applyMinSize(290)
+        # Слежение за звонками — по таймеру в главном потоке (Tk и pjsua2 не потокобезопасны)
+        self.startCallWatcher()
 
     # ------------------------------------------------------------------
     # Построение интерфейса
@@ -383,23 +387,31 @@ class PhoneMain(
     def dbug(self):
         log.debug_print("")
 
+    def _applyMinSize(self, width, height=350):
+        """Минимальный размер окна: не меньше заданного и не меньше, чем нужно содержимому.
+
+        Размеры подобраны под шрифты Windows; на Linux виджеты шире, и без этого окно обрезается.
+        """
+        self.update_idletasks()
+        self.minsize(max(width, self.winfo_reqwidth()), max(height, self.winfo_reqheight()))
+
     def toggle_right_frame(self):
         if self.frame_right_status:
             self.right_frame.grid_forget()
             self.frame_right_status = False
             self.ar_btn.config(text="▶")
             if not self.frame_left_status:
-                self.minsize(290, 350)
+                self._applyMinSize(290)
             else:
-                self.minsize(430, 350)
+                self._applyMinSize(430)
         else:
             self.frame_right_status = True
             self.right_frame.grid(row=0, column=3, sticky='new')
             self.ar_btn.config(text="◀")
             if not self.frame_left_status:
-                self.minsize(350, 350)
+                self._applyMinSize(350)
             else:
-                self.minsize(510, 350)
+                self._applyMinSize(510)
 
     def toggle_left_frame(self):
         if self.frame_left_status:
@@ -407,18 +419,18 @@ class PhoneMain(
             self.frame_left_status = False
             self.al_btn.config(text="◀")
             if not self.frame_right_status:
-                self.minsize(290, 350)
+                self._applyMinSize(290)
             else:
-                self.minsize(350, 350)
+                self._applyMinSize(350)
         else:
             self.frame_left_status = True
             self.left_frame.grid(row=0, column=1, sticky='nsew')
             self.al_btn.config(text="▶")
             if not self.frame_right_status:
                 log.debug_print("Right not Opened")
-                self.minsize(430, 350)
+                self._applyMinSize(430)
             else:
-                self.minsize(510, 350)
+                self._applyMinSize(510)
 
     def saveConfig(self, filename=None):
         if filename is None:
@@ -449,7 +461,7 @@ class PhoneMain(
             self.always_on_top_incoming = opts.get('always_on_top_incoming', False)
             self.attributes('-topmost', self.always_on_top_main)
         except Exception:
-            pass
+            log.swallowed()
 
     def apply_window_options(self):
         """Re-apply window options (called from Settings dialog after save)."""
@@ -471,13 +483,15 @@ class PhoneMain(
             if getattr(self, 'minimized', False) and getattr(self, 'icon', None):
                 self.icon.notify(title, message)
         except Exception:
-            pass
+            log.swallowed()
 
     def withdraWindow(self):
         if pystray:
             self.withdraw()
             image = Image.open(paths.img_path("pypjphone.ico"))
-            menu = (item('Show', self.showWindow, default=True), item('Quit', self._onMenuQuit))
+            # Колбэки меню pystray приходят из потока трея — передаём их в главный поток
+            menu = (item('Show', lambda: self.call_in_ui(self.showWindow), default=True),
+                    item('Quit', lambda: self.call_in_ui(self._onMenuQuit)))
             self.minimized = True
             self.icon = pystray.Icon("name", image, self.nameApp, menu)
             self.threadMinimized = threading.Thread(target=self.icon.run)
@@ -497,11 +511,32 @@ class PhoneMain(
         self.update()
         self.quit()
 
+    def call_in_ui(self, fn, *args):
+        """Выполнить fn(*args) в главном потоке. Можно вызывать из любого потока."""
+        self._uiQueue.put((fn, args))
+
+    def _processUiQueue(self):
+        while True:
+            try:
+                fn, args = self._uiQueue.get_nowait()
+            except queue.Empty:
+                return
+            try:
+                fn(*args)
+            except Exception:
+                log.exception('UI call %r failed' % (fn,))
+
+    def report_callback_exception(self, exc, val, tb):
+        """Необработанное исключение в Tk-колбэке (кнопка, after и т.п.): в лог, а не в потерянный stderr."""
+        log.logger.error('Unhandled exception in Tk callback', exc_info=(exc, val, tb))
+        log.debug_print('Unhandled exception in Tk callback: %s: %s' % (exc.__name__, val))
+
     def _onTimer(self):
         if not self.quitting:
             self.ep.libHandleEvents(10)
             if not self.quitting:
                 self._processApiQueue()
+                self._processUiQueue()
                 self.watchLevel()
                 self.after(50, self._onTimer)
 
@@ -543,7 +578,7 @@ class PhoneMain(
             from log import set_console_output
             set_console_output(self.appConfig.epConfig.logConfig.consoleLevel > 0)
         except Exception:
-            pass
+            log.swallowed()
         # Initialize library
         self.appConfig.epConfig.uaConfig.userAgent = "PyPjPhone-"+self.version+" (lib " + self.ep.libVersion().full+")"
         # Ensure SDP has real client IP (so server sends RTP to us, not 127.0.0.1) — fixes video when MicroSIP works on same account
@@ -588,7 +623,7 @@ class PhoneMain(
                             if cfg.presConfig.publishEnabled:
                                 self._onAccContextMenu("Busy")
                         except Exception:
-                            pass
+                            log.swallowed()
                     if cfg.config.autoAnswer:
                         self.aanswBtn.config(image=self.aanswOnImg)
                 i = i + 1
@@ -655,7 +690,15 @@ class PhoneMain(
         self._onTimer()
 
 
+def _log_uncaught(exc_type, exc, tb):
+    log.logger.critical('Uncaught exception', exc_info=(exc_type, exc, tb))
+    sys.__excepthook__(exc_type, exc, tb)
+
+
 def main():
+    log.setup_file_logging(paths.APP_LOG_FILE)
+    log.logger.info('PyPjPhone %s starting', VERSION_LABEL)
+    sys.excepthook = _log_uncaught
     app = PhoneMain()
     app.start()
     app.mainloop()

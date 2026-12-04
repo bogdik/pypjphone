@@ -23,105 +23,138 @@ import paths
 
 
 class CallsMixin:
-    def watcherAlliveCalls(self):
-        while not self.quitting:
-            if self.activeCalls:
-                for keyAcc, accs in list(self.activeCalls.items()):
-                    for key, call in list(accs.items()):
-                        try:
-                            is_active = call['call'].isActive()
-                        except Exception:
-                            is_active = False
-                        if not is_active:
-                            # Сразу планируем убрать строку в UI по (keyAcc, key) — пока они есть из цикла
-                            reason = getattr(call['call'], 'lastReason', '') or ''
-                            # id первого звонка в pjsua = 0, а _deleteCallLine считает 0 недействительным
-                            # и ищет линию по номеру — поэтому передаём номер (caller_id).
-                            number = call.get('number')
-                            self.after(0, lambda kA=keyAcc, k=key, r=reason, n=number: self._removeCallLineUi(kA, k, r, caller_id=n))
-                            # Запись могла быть уже удалена в watchLevel — тогда только линия уйдёт выше
-                            if keyAcc not in self.activeCalls or key not in self.activeCalls[keyAcc]:
-                                continue
-                            # Stop recording before removing call (callback may not run in time)
-                            if getattr(call['call'], 'recording', False):
-                                try:
-                                    call['call'].stopRecording()
-                                except Exception:
-                                    pass
-                            toDb = self.activeCalls[keyAcc][key]
-                            if rest_api:
-                                rest_api.send_event(self, "call_ended",
-                                    number=toDb.get('number', ''),
-                                    direction=toDb.get('type', ''),
-                                    reason=getattr(call['call'], 'lastReason', ''),
-                                    duration=toDb.get('calltime', 0),
-                                    account=keyAcc)
-                            with self._calls_db_lock:
-                                with TinyDB(paths.CALLS_DB_PATH) as dbcalls:
-                                    dbcalls.insert({'type': toDb['type'], 'timestart': toDb['timestart'], 'calltime': toDb['calltime'],'Reason': call['call'].lastReason, 'number': toDb['number']})
-                            try:
-                                self.cb_refresh()
-                            except Exception:
-                                pass
-                            # Убрать из incomingNeed, если звонок не дождались (завершился на той стороне)
-                            if getattr(self, 'incomingNeed', None):
-                                self.incomingNeed[:] = [inc for inc in self.incomingNeed if inc.get('call') != call['call']]
-                            self.activeCalls.get(keyAcc, {}).pop(key, None)
-                            if not self.activeCalls.get(keyAcc):
-                                self.activeCalls.pop(keyAcc, None)
-                            # Управление Conf-режимом:
-                            remaining = self.activeCalls.get(keyAcc, {})
-                            if not remaining:
-                                # Совсем нет звонков — очищаем аккаунт и Conf-режим
-                                self.activeCalls.pop(keyAcc, None)
-                                if getattr(self, '_conf_accounts', None) and keyAcc in self._conf_accounts:
-                                    self._conf_accounts.discard(keyAcc)
-                                    self._updateConfButtonIcon()
-                            elif getattr(self, '_conf_accounts', None) and keyAcc in self._conf_accounts and len(remaining) < 2:
-                                # Остался только один звонок — считаем конференцию завершённой для аккаунта
-                                self._conf_accounts.discard(keyAcc)
-                                # Восстанавливаем типы и Vector (UI‑часть оставляем, разрыв аудио‑моста больше не трогаем из фонового потока)
-                                for cid, info in list(remaining.items()):
-                                    if info.get('type') == 'Conf' and info.get('orig_type'):
-                                        info['type'] = info['orig_type']
-                                        info.pop('orig_type', None)
-                                        vec = 'In' if info['type'] == 'Incoming' else 'Out'
-                                        for acc in self.tv.get_children():
-                                            if self.tv.item(acc, 'text') == keyAcc:
-                                                for line in self.tv.get_children(acc):
-                                                    if self.tv.item(line, 'text') == f"{keyAcc}^{cid}":
-                                                        vals = list(self.tv.item(line, 'values'))
-                                                        if vals:
-                                                            vals[0] = vec
-                                                            self.tv.item(line, values=vals)
-                                                        break
-                                # Аудио‑мост между звонками при завершении одного из них pjsua сам корректно деинициализирует,
-                                # поэтому явный _breakConferenceForAccount() из фонового потока больше не вызываем.
-                                self._updateConfButtonIcon()
-                        else:
-                            self.activeCalls[keyAcc][key]['calltime'] = call['calltime']+0.1
-                            if self.activeCalls[keyAcc][key]['state'] == 'Progress' and call['call'].active == True:
-                                self.rdel.state(["!disabled"])
-                                self.activeCalls[keyAcc][key]['state'] = 'Active'
-                            elif self.activeCalls[keyAcc][key]['state'] == 'Progress' and not call['call'].active == True:
-                                self.stscall["fg"] = "orange"
-                                self.stscall["text"] = "Dialing: "+self.activeCalls[keyAcc][key]['number']
-                                self.rdel.state(["disabled"])
-                            else:
-                                if not self.dial['bg'] == 'green':
-                                    tm = int(self.activeCalls[keyAcc][key]['calltime'])
-                                    conversion = datetime.timedelta(seconds=tm)
-                                    taster = str(conversion)
-                                    if tm < 36000:
-                                        taster = "0"+str(conversion)
-                                    self.stscall["fg"] = "green"
-                                    codec = ""
-                                    if call['call'].lastCodec:
-                                        codec = "("+call['call'].lastCodec+") "
-                                    self.stscall["text"] = codec+"Active call: "+self.activeCalls[keyAcc][key]['number']+" " +taster
-                                else:
-                                    self.stscall["text"] = ""
-            time.sleep(0.1)
+    # Период проверки состояния звонков, мс
+    CALL_WATCH_INTERVAL_MS = 100
+
+    def startCallWatcher(self):
+        """Запустить слежение за звонками по таймеру Tk в главном потоке.
+
+        Раньше это был отдельный поток: он трогал виджеты Tk и объекты pjsua2 не из главного
+        потока, а при любом исключении молча умирал до перезапуска программы.
+        """
+        self._lastCallWatch = time.monotonic()
+        self.after(self.CALL_WATCH_INTERVAL_MS, self._callWatcherTick)
+
+    def _callWatcherTick(self):
+        if self.quitting:
+            return
+        now = time.monotonic()
+        elapsed = now - getattr(self, '_lastCallWatch', now)
+        self._lastCallWatch = now
+        self.watchCallsOnce(elapsed)
+        self.after(self.CALL_WATCH_INTERVAL_MS, self._callWatcherTick)
+
+    def watchCallsOnce(self, elapsed):
+        """Один проход по активным звонкам: завершённые — в историю и из UI, активные — обновить статус."""
+        if not self.activeCalls:
+            return
+        for keyAcc, accs in list(self.activeCalls.items()):
+            for key, call in list(accs.items()):
+                try:
+                    self._watchOneCall(keyAcc, key, call, elapsed)
+                except Exception:
+                    # Полный трейсбек — один раз на звонок, дальше (10 раз в секунду) — с ограничением частоты
+                    if not call.get('_watchFailed'):
+                        call['_watchFailed'] = True
+                        log.exception('call watcher failed for %s^%s' % (keyAcc, key))
+                    else:
+                        log.swallowed()
+
+    def _watchOneCall(self, keyAcc, key, call, elapsed):
+        try:
+            is_active = call['call'].isActive()
+        except Exception:
+            is_active = False
+        if not is_active:
+            # Сразу планируем убрать строку в UI по (keyAcc, key) — пока они есть из цикла
+            reason = getattr(call['call'], 'lastReason', '') or ''
+            # id первого звонка в pjsua = 0, а _deleteCallLine считает 0 недействительным
+            # и ищет линию по номеру — поэтому передаём номер (caller_id).
+            number = call.get('number')
+            self.after(0, lambda kA=keyAcc, k=key, r=reason, n=number: self._removeCallLineUi(kA, k, r, caller_id=n))
+            # Запись могла быть уже удалена в watchLevel — тогда только линия уйдёт выше
+            if keyAcc not in self.activeCalls or key not in self.activeCalls[keyAcc]:
+                return
+            # Stop recording before removing call (callback may not run in time)
+            if getattr(call['call'], 'recording', False):
+                try:
+                    call['call'].stopRecording()
+                except Exception:
+                    log.swallowed()
+            toDb = self.activeCalls[keyAcc][key]
+            if rest_api:
+                rest_api.send_event(self, "call_ended",
+                    number=toDb.get('number', ''),
+                    direction=toDb.get('type', ''),
+                    reason=getattr(call['call'], 'lastReason', ''),
+                    duration=toDb.get('calltime', 0),
+                    account=keyAcc)
+            with self._calls_db_lock:
+                with TinyDB(paths.CALLS_DB_PATH) as dbcalls:
+                    dbcalls.insert({'type': toDb['type'], 'timestart': toDb['timestart'], 'calltime': toDb['calltime'],'Reason': call['call'].lastReason, 'number': toDb['number']})
+            try:
+                self.cb_refresh()
+            except Exception:
+                log.swallowed()
+            # Убрать из incomingNeed, если звонок не дождались (завершился на той стороне)
+            if getattr(self, 'incomingNeed', None):
+                self.incomingNeed[:] = [inc for inc in self.incomingNeed if inc.get('call') != call['call']]
+            self.activeCalls.get(keyAcc, {}).pop(key, None)
+            if not self.activeCalls.get(keyAcc):
+                self.activeCalls.pop(keyAcc, None)
+            # Управление Conf-режимом:
+            remaining = self.activeCalls.get(keyAcc, {})
+            if not remaining:
+                # Совсем нет звонков — очищаем аккаунт и Conf-режим
+                self.activeCalls.pop(keyAcc, None)
+                if getattr(self, '_conf_accounts', None) and keyAcc in self._conf_accounts:
+                    self._conf_accounts.discard(keyAcc)
+                    self._updateConfButtonIcon()
+            elif getattr(self, '_conf_accounts', None) and keyAcc in self._conf_accounts and len(remaining) < 2:
+                # Остался только один звонок — считаем конференцию завершённой для аккаунта
+                self._conf_accounts.discard(keyAcc)
+                # Восстанавливаем типы и Vector (UI‑часть оставляем, разрыв аудио‑моста больше не трогаем из фонового потока)
+                for cid, info in list(remaining.items()):
+                    if info.get('type') == 'Conf' and info.get('orig_type'):
+                        info['type'] = info['orig_type']
+                        info.pop('orig_type', None)
+                        vec = 'In' if info['type'] == 'Incoming' else 'Out'
+                        for acc in self.tv.get_children():
+                            if self.tv.item(acc, 'text') == keyAcc:
+                                for line in self.tv.get_children(acc):
+                                    if self.tv.item(line, 'text') == f"{keyAcc}^{cid}":
+                                        vals = list(self.tv.item(line, 'values'))
+                                        if vals:
+                                            vals[0] = vec
+                                            self.tv.item(line, values=vals)
+                                        break
+                # Аудио‑мост между звонками при завершении одного из них pjsua сам корректно деинициализирует,
+                # поэтому явный _breakConferenceForAccount() из фонового потока больше не вызываем.
+                self._updateConfButtonIcon()
+        else:
+            # Реальное прошедшее время, а не +0.1 за проход (иначе время звонка уплывает)
+            self.activeCalls[keyAcc][key]['calltime'] = call['calltime'] + elapsed
+            if self.activeCalls[keyAcc][key]['state'] == 'Progress' and call['call'].active == True:
+                self.rdel.state(["!disabled"])
+                self.activeCalls[keyAcc][key]['state'] = 'Active'
+            elif self.activeCalls[keyAcc][key]['state'] == 'Progress' and not call['call'].active == True:
+                self.stscall["fg"] = "orange"
+                self.stscall["text"] = "Dialing: "+self.activeCalls[keyAcc][key]['number']
+                self.rdel.state(["disabled"])
+            else:
+                if not self.dial['bg'] == 'green':
+                    tm = int(self.activeCalls[keyAcc][key]['calltime'])
+                    conversion = datetime.timedelta(seconds=tm)
+                    taster = str(conversion)
+                    if tm < 36000:
+                        taster = "0"+str(conversion)
+                    self.stscall["fg"] = "green"
+                    codec = ""
+                    if call['call'].lastCodec:
+                        codec = "("+call['call'].lastCodec+") "
+                    self.stscall["text"] = codec+"Active call: "+self.activeCalls[keyAcc][key]['number']+" " +taster
+                else:
+                    self.stscall["text"] = ""
 
     def _onChangeDial(self, ev=None):
         if not self.c.get():
@@ -140,7 +173,7 @@ class CallsMixin:
                 try:
                     d.onOk()
                 except Exception:
-                    pass
+                    log.swallowed()
 
     def hangupCall(self, ev=None):
         if self.tab_control.index(self.tab_control.select()) == 0:
@@ -198,7 +231,7 @@ class CallsMixin:
                     self.aanswBtn.state(["disabled"])
                     return
         except Exception:
-            pass
+            log.swallowed()
 
     def _deleteCallLine(self, keyAcc, call_id=None, caller_id=None):
         """Удалить линию: по (keyAcc, call_id) если call_id валиден; при DISCONNECTED call_id=0 — по (keyAcc, caller_id), ищем линию где values = (In/Out, caller_id)."""
@@ -337,7 +370,7 @@ class CallsMixin:
             self._changeAccLine(force=True)
             self.aanswBtn.state(["disabled"])
         except Exception:
-            pass
+            log.swallowed()
 
     def _changeAccLine(self, ev=None, getActiveCall=False, force=False):
         try:
@@ -361,7 +394,7 @@ class CallsMixin:
                                             break
                                 break
             except Exception:
-                pass
+                log.swallowed()
         nochange = False
         if self.activeNow != selected or force:
             if self.activeNow and "^" in self.activeNow:
@@ -450,7 +483,7 @@ class CallsMixin:
                         c.media.adjustTxLevel(0 if tx_mute else round(tx / 100.0, 1))
                         c.media.adjustRxLevel(0 if rx_mute else round(rx / 100.0, 1))
                     except Exception:
-                        pass
+                        log.swallowed()
 
                 _apply_restored_levels()
                 # после unhold медиа поднимается с задержкой — повторно применяем уровни
@@ -594,7 +627,7 @@ class CallsMixin:
                             call['call'].incomingRingExtra = None
                             call['call'].playerIncoming = None
                         except Exception as e:
-                            pass
+                            log.swallowed()
                         if key_acc:
                             self.activeCalls.get(key_acc, {}).pop(key_id, None)
                             if not self.activeCalls.get(key_acc):
@@ -611,7 +644,7 @@ class CallsMixin:
                     self.pbPlay['value'] = call['call'].media.getTxLevel() * 2.5
                     self.pbCapture['value'] = call['call'].media.getRxLevel() * 2.5
                 except Exception:
-                    pass
+                    log.swallowed()
             # Record button: enable (active call) and show red when recording or auto-record is on
             if hasattr(self.recordBtn, 'state'):
                 self.recordBtn.state(["!disabled"])
@@ -728,7 +761,7 @@ class CallsMixin:
                                             if pj_call and getattr(pj_call, 'isActive', lambda: False)():
                                                 pj_call.hangup(pj.CallOpParam(True))
                                         except Exception:
-                                            pass
+                                            log.swallowed()
                                 else:
                                     # Обычный Hangup: только текущий вызов
                                     pj_call = call_info.get('call')
@@ -739,7 +772,7 @@ class CallsMixin:
                                                 if getattr(pj_call, 'isActive', lambda: False)():
                                                     pj_call.hangup(pj.CallOpParam(True))
                                             except Exception:
-                                                pass
+                                                log.swallowed()
                                         if was_ringing:
                                             # Входящий (Ringing): сразу убрать из incomingNeed и UI
                                             if getattr(self, 'incomingNeed', None):
@@ -771,7 +804,7 @@ class CallsMixin:
                                                         self.tv.selection_set(roots[0])
                                                 self._changeAccLine(force=True)
                                     except Exception:
-                                        pass
+                                        log.swallowed()
                             el['bg'] = 'green'
                             self.dial["text"] = "Dial"
                             self._updateConfButtonIcon()
@@ -795,7 +828,7 @@ class CallsMixin:
                                         call['call'].onhold = False
                                         self.clean.config(image=self.holdImg)
                                 except Exception:
-                                    pass
+                                    log.swallowed()
                         elif value == "R":
                             if call['call'].isActive and call['call'].connected:
                                 log.debug_print("Call Dialog")
@@ -872,5 +905,5 @@ class CallsMixin:
                 elif is_active:
                     return call
         except Exception:
-            pass
+            log.swallowed()
         return None

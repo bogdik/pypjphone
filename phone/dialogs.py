@@ -7,6 +7,7 @@ from tkinter import messagebox as msgbox
 from tinydb import TinyDB
 
 import paths
+import log
 
 
 # Chat open dialog: enter SIP URI or pick buddy/contact
@@ -41,7 +42,7 @@ class ChatOpenDialog(tk.Toplevel):
                     uri = 'sip:%s@%s' % (c.get('number', ''), acc.cfg.regServer)
                     self.listbox.insert(tk.END, uri)
         except Exception:
-            pass
+            log.swallowed()
         self.listbox.bind('<Double-1>', lambda e: self._onPick())
         btnFrame = ttk.Frame(self)
         btnFrame.grid(row=4, column=0, columnspan=2, pady=10)

@@ -265,7 +265,7 @@ class VideoMixin:
             try:
                 top.deiconify()
             except Exception:
-                pass
+                log.swallowed()
 
     def _unembed_sdl_from_toplevel(self, top):
         """Перед destroy(): отвязать только SDL‑окна от фрейма (SetParent(0)). Tk‑виджеты не трогаем — иначе вылет."""
@@ -299,7 +299,7 @@ class VideoMixin:
                     if cls.startswith("SDL") or "pjsua" in cls.lower() or "video" in cls.lower():
                         sdl_only.append(hwnd)
             except Exception:
-                pass
+                log.swallowed()
             return True
 
         try:
@@ -311,10 +311,10 @@ class VideoMixin:
                         user32.SetParent(ch, 0)
                     embedded.discard(ch)
                 except Exception:
-                    pass
+                    log.swallowed()
             self._embedded_sdl_hwnds = embedded
         except Exception:
-            pass
+            log.swallowed()
 
     def _detachCallVideoWindow_by_key(self, key, destroy=True):
         """Скрыть/удалить Tk‑окно под видео для звонка по ключу. Не вызываем vw.Show(False) из GUI — может блокировать."""
@@ -331,14 +331,14 @@ class VideoMixin:
             if lbl is not None:
                 lbl.destroy()
         except Exception:
-            pass
+            log.swallowed()
         try:
             if top is not None:
                 if destroy:
                     try:
                         top.withdraw()
                     except Exception:
-                        pass
+                        log.swallowed()
                     def _do_destroy(t):
                         try:
                             try:
@@ -350,18 +350,18 @@ class VideoMixin:
                             try:
                                 self._unembed_sdl_from_toplevel(t)
                             except Exception:
-                                pass
+                                log.swallowed()
                             try:
                                 t.destroy()
                             except Exception:
-                                pass
+                                log.swallowed()
                         except Exception:
-                            pass
+                            log.swallowed()
                     self.after(400, lambda t=top: _do_destroy(t))
                 else:
                     top.withdraw()
         except Exception:
-            pass
+            log.swallowed()
 
     def _detachCallVideoWindow(self, call_obj, destroy=True):
         """Скрыть/удалить Tk‑окно под видео для указанного звонка."""
@@ -423,7 +423,7 @@ class VideoMixin:
             try:
                 user32.EnumWindows(WNDENUMPROC(enum_proc), 0)
             except Exception:
-                pass
+                log.swallowed()
 
         if not sdl_hwnd:
             return False
@@ -457,7 +457,7 @@ class VideoMixin:
                         src_w = rect.right - rect.left
                         src_h = rect.bottom - rect.top
                 except Exception:
-                    pass
+                    log.swallowed()
             if src_w <= 0 or src_h <= 0:
                 src_w, src_h = 640, 480
 
@@ -474,7 +474,7 @@ class VideoMixin:
                 top = frame.winfo_toplevel()
                 top.geometry(f"{src_w}x{src_h}")
             except Exception:
-                pass
+                log.swallowed()
 
             # Задаём SDL‑окну тот же размер, что был изначально — без доп. масштабирования.
             SWP_NOZORDER = 0x0004
@@ -498,12 +498,12 @@ class VideoMixin:
                             try:
                                 lbl.destroy()
                             except Exception:
-                                pass
+                                log.swallowed()
                         data['placeholder_label'] = None
                         data['placeholder_img'] = None
                         break
             except Exception:
-                pass
+                log.swallowed()
             embedded.add(sdl_hwnd)
             self._embedded_sdl_hwnds = embedded
             return True
@@ -519,7 +519,7 @@ class VideoMixin:
             try:
                 use_hwnd = get_hwnd()
             except Exception:
-                pass
+                log.swallowed()
         ok = self._embed_sdl_window_into_frame(frame, hwnd=use_hwnd, force_size=force_size)
         if ok:
             return
@@ -527,7 +527,7 @@ class VideoMixin:
         try:
             self.after(delay, lambda f=frame, h=hwnd, gh=get_hwnd, s=force_size, a=attempt + 1: self._schedule_embed_sdl_window_into_frame(f, hwnd=h, get_hwnd=gh, force_size=s, attempt=a, max_attempts=max_attempts))
         except Exception:
-            pass
+            log.swallowed()
 
     def _disableVideoForCall(self, pj_call):
         """
@@ -541,7 +541,7 @@ class VideoMixin:
             setattr(pj_call, 'enable_video', False)
             self._detachCallVideoWindow(pj_call, destroy=True)
         except Exception:
-            pass
+            log.swallowed()
         # Если re-INVITE в текущем состоянии невозможен — просто выходим.
         if not call_allows_reinvite(pj_call):
             return
@@ -554,7 +554,7 @@ class VideoMixin:
             try:
                 pj_call.videoWindow = None
             except Exception:
-                pass
+                log.swallowed()
         except Exception as e:
             log.debug_print('disableVideoForCall error: %s' % e)
 
@@ -605,6 +605,6 @@ class VideoMixin:
             try:
                 setattr(pj_call, 'enable_video', True)
             except Exception:
-                pass
+                log.swallowed()
         except Exception as e:
             msgbox.showerror('Video', str(e))

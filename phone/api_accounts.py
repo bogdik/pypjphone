@@ -113,7 +113,7 @@ class ApiAccountsMixin:
                 try:
                     bud.setSubscription(False)
                 except Exception:
-                    pass
+                    log.swallowed()
                 bud.deleting = True
                 self._createBuddy(acc, cfg, None)
             else:
@@ -138,7 +138,7 @@ class ApiAccountsMixin:
             try:
                 bud.setSubscription(False)
             except Exception:
-                pass
+                log.swallowed()
             bud.deleting = True
             self.saveConfig()
             return True
@@ -162,7 +162,7 @@ class ApiAccountsMixin:
         try:
             self._changeAccLine(force=True)
         except Exception:
-            pass
+            log.swallowed()
         return True
 
     def apiGetDnd(self, account_name):
@@ -183,7 +183,7 @@ class ApiAccountsMixin:
         try:
             self._changeAccLine(force=True)
         except Exception:
-            pass
+            log.swallowed()
         return True
 
     def apiGetAutoAnswer(self, account_name):
@@ -228,7 +228,7 @@ class ApiAccountsMixin:
                     acc.modify(acc.cfg)
                     self.saveConfig()
                 except Exception:
-                    pass
+                    log.swallowed()
             ps = pj.PresenceStatus()
             if s == 'invisible':
                 ps.status = pj.PJSUA_BUDDY_STATUS_OFFLINE
@@ -275,7 +275,7 @@ class ApiAccountsMixin:
             try:
                 acc.setRegistration(False)
             except Exception:
-                pass
+                log.swallowed()
             acc.deleting = True
             self.cfgChanged = True
             self.tv.delete(iid)
@@ -530,7 +530,7 @@ class ApiAccountsMixin:
                         acc.setRegistration(False)
                         acc.shutdown()
                     except Exception:
-                        pass
+                        log.swallowed()
                     acc.create(cfg)
             else:
                 # Если аккаунт не валиден, просто создаём его

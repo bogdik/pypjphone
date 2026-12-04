@@ -10,6 +10,7 @@ import tkinter as tk
 
 from phone.dialogs import ContactDialog
 import paths
+import log
 
 
 class CallHistoryMixin:
@@ -37,7 +38,7 @@ class CallHistoryMixin:
             try:
                 self.c['values'] = []
             except Exception:
-                pass
+                log.swallowed()
 
     def tabchange(self, ev=None):
         tab_index = self.tab_control.index(self.tab_control.select())
@@ -76,7 +77,7 @@ class CallHistoryMixin:
         try:
             self._createContextMenuCalls()
         except Exception:
-            pass
+            log.swallowed()
         self.tvcalls.bind('<3>', self._onTvRightClickCalls)
 
     def _onTvRightClickCalls(self, event):
