@@ -33,7 +33,7 @@ pip install -r requirements.txt
 | Платформа | Файлы | Версия pjproject |
 |-----------|-------|------------------|
 | Windows | `pjsua2.py`, `_pjsua2.pyd`, `SDL2.dll`, `libssl-3.dll`, `libcrypto-3.dll` | 2.14.1 |
-| Windows (с ffmpeg) | `_pjsua2_2.14_ffmpeg.pyd` — переименуйте в `_pjsua2.pyd` | 2.14.1 |
+| Windows (с ffmpeg) | `_pjsua2_2.14_ffmpeg.pyd` — переименуйте в `_pjsua2.pyd`; нужны DLL ffmpeg 4.4 (`avcodec-58.dll` и др.), их в репозитории нет | 2.14.1 |
 | Linux x86_64 | `pjsua2.py`, `_pjsua2.so` (pjproject слинкован статически) | 2.14.1 |
 
 `pjsua2.py` общий для обеих платформ: Linux-модуль собран с теми же флагами SWIG, что и Windows.
@@ -46,7 +46,7 @@ sudo apt install python3-tk python3-pil.imagetk libsdl2-2.0-0 libavcodec60 libsw
   libvo-amrwbenc0 libasound2t64 libssl3t64
 ```
 
-Для другого дистрибутива или версии Python соберите модуль сами: [docs/BUILD_LINUX.md](docs/BUILD_LINUX.md). Сборка под Windows: [docs/Compile_pjsua2_windows.md](docs/Compile_pjsua2_windows.md).
+Для другого дистрибутива или версии Python соберите модуль сами: [docs/BUILD_LINUX.md](docs/BUILD_LINUX.md). Сборка под Windows: [docs/BUILD_WINDOWS.md](docs/BUILD_WINDOWS.md) (файлы для неё — в [windows/overlay/](windows/overlay/)).
 
 ## Запуск
 
@@ -80,6 +80,7 @@ settings.py, accountsetting.py, chatgui.py, log.py     окна настроек
 rest_api.py, api_config.py                             REST API
 paths.py, version.py                                   пути к данным, версия
 tests/              юнит-тесты (без GUI и pjsua2)
+windows/overlay/    файлы поверх pjproject для сборки pjsua2 под Windows
 test/               ручные скрипты проверки REST API, см. test/README.md
 ```
 

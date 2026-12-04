@@ -12,7 +12,7 @@ db/*
 !db/api_config.json.example
 
 # Записи разговоров
-Rec/
+/Rec/
 
 # Логи и кэш
 *.log
@@ -32,12 +32,12 @@ venv/
 env/
 
 # Исходники и сборки pjproject (собираются отдельно, см. docs/)
-pjproject/
-pjproject-*/
+/pjproject/
+/pjproject-*/
 
 # Артефакты PyInstaller
-build/
-dist/
+/build/
+/dist/
 
 # Старые/временные файлы
-trash/
+/trash/

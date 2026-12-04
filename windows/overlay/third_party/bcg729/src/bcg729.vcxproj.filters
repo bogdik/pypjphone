@@ -1,0 +1,91 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="14.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\adaptativeCodebookSearch.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\codebooks.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\computeAdaptativeCodebookGain.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\computeLP.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\computeWeightedSpeech.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\decodeAdaptativeCodeVector.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\decodeFixedCodeVector.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\decodeGains.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\decodeLSP.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\decoder.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\encoder.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\findOpenLoopPitchDelay.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\fixedCodebookSearch.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\gainQuantization.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\interpolateqLSP.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\LP2LSPConversion.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\LPSynthesisFilter.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\LSPQuantization.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\postFilter.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\postProcessing.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\preProcessing.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\qLSP2LP.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\utils.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\cng.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\dtx.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\pjproject\third_party\bcg729\src\vad.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="C:\pjproject\third_party\bcg729\src\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{D27FCEAB-559A-3BB8-8EEC-0E5B3BB561BD}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>
